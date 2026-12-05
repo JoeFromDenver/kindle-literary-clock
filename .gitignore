@@ -1,0 +1,11 @@
+# generated pages, shipped as a release asset instead
+images/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# editors and OS
+.DS_Store
+*.swp
