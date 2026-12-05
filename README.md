@@ -80,9 +80,17 @@ Edit `/mnt/us/timelit/clock.conf` over SSH, then reboot.
 |---|---|---|
 | `FL_INTENSITY` | `8` | Frontlight brightness on the charger, 0 to 24. `0` is off. |
 | `FL_INTENSITY_BATTERY` | `0` | Frontlight brightness on battery. |
+| `NIGHTLIGHT` | `0` | `0` turns the frontlight off overnight. `1` leaves it on all night. |
+| `NIGHT_START` | `2200` | Start of the night window, local time, HHMM. |
+| `NIGHT_END` | `0600` | End of the night window. |
 | `REFRESH_EVERY` | `5` | Full e-ink refresh every N pages, which clears ghosting. |
 | `TZFILE` | `America/Denver` | Which timezone file to use. |
 | `START_DELAY` | `0` | Seconds to wait before taking the screen at boot. |
+
+The frontlight is off between 22:00 and 06:00 by default, so the clock does not
+glow in a dark room. The installer asks once whether you want it on overnight;
+answer yes and it sets `NIGHTLIGHT=1`. A tap on the top strip still overrides
+either way until the next window boundary.
 
 For another timezone, copy the matching file from `/usr/share/zoneinfo` on any
 Linux machine to `/mnt/us/timelit/tz/`, and point `TZFILE` at it. The file is
