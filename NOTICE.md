@@ -1,5 +1,11 @@
 # Notice: what is whose
 
+The code is MIT (see LICENSE). That covers the shell scripts, the installer, the
+page generator, and the documentation.
+
+It does not cover the quotations, the quote corpus, the pages generated from it,
+or the font. Those are below.
+
 ## The idea and the original build
 
 The literary clock is **Jaap Meijers'** idea. He published it as
