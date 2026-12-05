@@ -28,9 +28,11 @@ an old Kindle, a computer, and about an hour.
 
 ### 1. Jailbreak and enable SSH
 
-Follow [docs/jailbreak.md](docs/jailbreak.md). When you are done you can run
-`ssh root@<kindle-ip>` from a terminal and get a prompt. The root password
-depends on the model and the firmware; the guide covers the three cases.
+Follow [docs/jailbreak.md](docs/jailbreak.md). It has direct download links for
+the two packages, the exact file names, and the config edit that turns SSH on.
+No KUAL, no MRPI. When you are done you can run `ssh root@<kindle-ip>` from a
+terminal and get a prompt. The root password depends on the model and the
+firmware; the guide covers the three cases.
 
 ### 2. Copy the files across
 
