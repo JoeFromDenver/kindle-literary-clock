@@ -20,7 +20,9 @@ an old Kindle, a computer, and about an hour.
 - **SSH access** to the Kindle over Wi-Fi. The jailbreak guide covers it.
 - A **computer** with a USB cable, to copy files across.
 - The **release zip**, `kindle-clock.zip`, from the Releases page. It is about
-  110 MB and holds the scripts and all 3646 pages.
+  110 MB and holds the scripts and the pages for a 758x1024 panel, which is the
+  Paperwhite 1 and 2. Other panels need their own set; see
+  [docs/models.md](docs/models.md).
 
 ## Install
 
@@ -46,7 +48,8 @@ Kindle/
   kindle-clock/
     install.sh
     clock/
-    images/          <- 3646 .png files
+    images/
+      758x1024/      <- 3646 .png files
 ```
 
 Eject the Kindle.
