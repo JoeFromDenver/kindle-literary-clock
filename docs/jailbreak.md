@@ -3,16 +3,16 @@
 This is the only part of the project that is not reversible with a file copy.
 Read it once before you start.
 
-You need two packages, both from MobileRead's snapshot server. The links below
-are direct downloads, so you do not have to hunt through forum threads:
+You need two packages. The links below are direct downloads, so you do not have
+to hunt through forum threads:
 
 | What | File |
 |---|---|
-| Jailbreak, firmware 5.0.x to 5.4.4.2 | [kindle-jailbreak-1.16.N-r19426.tar.xz](https://storage.gra.cloud.ovh.net/v1/AUTH_2ac4bfee353948ec8ea7fd1710574097/mr-public/Touch/kindle-jailbreak-1.16.N-r19426.tar.xz) |
+| Jailbreak, firmware 5.0.x to 5.4.4.2 | [kindle-5.4-jailbreak.zip](https://kindlemodding.org/jailbreaking/Legacy/K5-Jailbreak/kindle-5.4-jailbreak.zip) |
 | USBNetwork, for SSH | [kindle-usbnet-0.22.N-r19297.tar.xz](https://storage.gra.cloud.ovh.net/v1/AUTH_2ac4bfee353948ec8ea7fd1710574097/mr-public/Touch/kindle-usbnet-0.22.N-r19297.tar.xz) |
 
-Both are `.tar.xz`. On macOS, `tar -xf file.tar.xz` in Terminal works. On
-Windows, 7-Zip opens them.
+The jailbreak is a plain zip. The USBNetwork package is a `.tar.xz`: on macOS,
+`tar -xf file.tar.xz` in Terminal works, on Windows 7-Zip opens it.
 
 ## Check your model and firmware
 
@@ -43,11 +43,9 @@ gets better.
 This works on firmware **5.0.x to 5.4.4.2**. If your firmware is newer, stop and
 open an issue; the method is different.
 
-1. Unpack `kindle-jailbreak-1.16.N-r19426.tar.xz`. Inside is a folder called
-   `JailBreak`.
-2. Inside that, unzip `kindle-5.4-jailbreak.zip`. You get a folder called
+1. Unzip `kindle-5.4-jailbreak.zip`. You get a folder called
    `kindle-5.4-jailbreak`.
-3. Open that folder and copy the **files inside it** to the root of the Kindle
+2. Open that folder and copy the **files inside it** to the root of the Kindle
    drive, next to `documents`. Not the folder itself: if the files end up one
    level down, **Update Your Kindle** stays greyed out.
 
@@ -68,8 +66,8 @@ open an issue; the method is different.
    One of those names contains `$(...)`. That is deliberate, not a mistake in
    the guide.
 
-4. Eject and unplug the Kindle.
-5. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**. On a Kindle
+3. Eject and unplug the Kindle.
+4. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**. On a Kindle
    Touch, "Menu" is the button in the top right of the screen, not a physical
    key.
 
