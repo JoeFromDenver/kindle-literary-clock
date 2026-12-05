@@ -21,7 +21,7 @@ an old Kindle, a computer, and about an hour.
 - A **computer** with a USB cable, to copy files across.
 - The **pages**: 1440 images, one per minute of the day. Download
   `kindle-clock-images.zip` from the Releases page and unzip it. It is about
-  45 MB.
+  62 MB.
 
 ## Install
 
@@ -98,6 +98,17 @@ start x
 ```
 
 To put the clock back, reboot.
+
+## Uninstall
+
+```
+ssh root@<kindle-ip>
+sh /mnt/us/kindle-clock/uninstall.sh
+```
+
+That stops the clock, removes the boot job, and starts the framework again. The
+pages and scripts stay in `/mnt/us/timelit`; delete that folder to remove
+everything.
 
 ## Making your own pages
 

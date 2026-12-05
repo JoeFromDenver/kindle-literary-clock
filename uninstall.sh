@@ -6,19 +6,18 @@
 #     sh /mnt/us/kindle-clock/uninstall.sh
 #
 # It stops the clock and gives the Kindle its menu back. The pages and the
-# scripts stay in /mnt/us/timelit, so you can start it again by rebooting.
+# scripts stay in /mnt/us/timelit, so a reboot starts the clock again.
 
 say() { echo "== $*"; }
 
 say "stopping the clock"
-if [ -f /mnt/us/timelit/clock.pid ]; then
-	kill "$(cat /mnt/us/timelit/clock.pid)" 2>/dev/null || true
-fi
-killall timelit.sh 2>/dev/null || true
+/sbin/stop kindle_clock >/dev/null 2>&1 || true
 killall clock.sh 2>/dev/null || true
 
-say "removing the startup hook"
-rm -f /mnt/us/scripts/startup/clock.sh
+say "removing the boot job"
+mntroot rw >/dev/null 2>&1 || true
+rm -f /etc/init/kindle_clock.conf
+mntroot ro >/dev/null 2>&1 || true
 
 say "restoring the framework"
 /sbin/start framework >/dev/null 2>&1 || true
@@ -26,5 +25,5 @@ say "restoring the framework"
 
 say "done"
 echo
-echo "The Kindle menu should be back. To start the clock again, reboot."
+echo "The Kindle menu should be back."
 echo "To remove everything:  rm -rf /mnt/us/timelit"
