@@ -101,6 +101,11 @@ If it is still greyed out, restart the Kindle (**Menu > Settings > Menu >
 Restart**) with the file in place, and try again. The updater daemon sometimes
 misses a file that arrived while it was busy.
 
+On macOS, check the size. macOS writes a metadata sidecar next to every file on
+a FAT drive, so the root can show `._Update_usbnet_0.22.N_install_touch_pw.bin`
+at 4 KB while the real 15 MB file is missing. The sidecar is not the file.
+Delete the `._` files and copy again.
+
 SSH over Wi-Fi is **off** by default. Turn it on by editing the config file on
 the Kindle drive with any text editor, before you unplug:
 
