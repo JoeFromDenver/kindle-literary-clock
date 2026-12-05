@@ -45,9 +45,29 @@ open an issue; the method is different.
 
 1. Unpack `kindle-jailbreak-1.16.N-r19426.tar.xz`. Inside is a folder called
    `JailBreak`.
-2. Inside that, unpack `kindle-5.4-jailbreak.zip`.
-3. Copy **the contents** of that zip, not the zip itself, to the root of the
-   Kindle drive, next to `documents`.
+2. Inside that, unzip `kindle-5.4-jailbreak.zip`. You get a folder called
+   `kindle-5.4-jailbreak`.
+3. Open that folder and copy the **files inside it** to the root of the Kindle
+   drive, next to `documents`. Not the folder itself: if the files end up one
+   level down, **Update Your Kindle** stays greyed out.
+
+   The root should look like this:
+
+   ```
+   Kindle/
+     documents/
+     Update_jb_$(cd mnt && cd us && sh jb.sh).bin
+     bridge.conf
+     bridge.sh
+     developer.keystore
+     gandalf
+     jb.sh
+     json_simple-1.1.jar
+   ```
+
+   One of those names contains `$(...)`. That is deliberate, not a mistake in
+   the guide.
+
 4. Eject and unplug the Kindle.
 5. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**. On a Kindle
    Touch, "Menu" is the button in the top right of the screen, not a physical
