@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Render Kindle clock pages from a litclock-style quote corpus.
+
+Corpus format (pipe separated, one quote per line):
+    HH:MM|time phrase|quote|title|author|sfw
+
+Output: 758x1024 PNGs named quote_HHMM_N_credits.png, matching the layout of
+the original TimeLit image set: grey serif body, the time phrase in bold black,
+attribution in italic at the bottom right.
+"""
+
+import argparse
+import csv
+import os
+import random
+import re
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 758, 1024
+MARGIN = 26
+BODY_SIZE = 73
+LINE_HEIGHT = 92
+BODY_COLOR = 125
+BOLD_COLOR = 0
+ATTR_SIZE = 28
+ATTR_COLOR = 0
+ATTR_BOTTOM = 997
+BOTTOM_LIMIT = 930
+LEVELS = 16
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONT_REGULAR = os.path.join(HERE, "fonts", "Gelasio.ttf")
+FONT_ITALIC = os.path.join(HERE, "fonts", "Gelasio-Italic.ttf")
+
+
+def load_font(path, size, weight=None):
+    f = ImageFont.truetype(path, size)
+    if weight is not None:
+        try:
+            f.set_variation_by_axes([weight])
+        except Exception:
+            pass
+    return f
+
+
+def read_corpus(path):
+    rows = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            parts = line.split("|")
+            if len(parts) < 5:
+                continue
+            rows.append({
+                "time": parts[0].strip(),
+                "phrase": parts[1].strip(),
+                "quote": parts[2].strip(),
+                "title": parts[3].strip(),
+                "author": parts[4].strip(),
+                "flags": parts[5].strip() if len(parts) > 5 else "",
+            })
+    return rows
+
+
+def clean(text):
+    text = text.replace("<br/>", "\n").replace("<br />", "\n").replace("<br>", "\n")
+    text = text.replace("\u2019", "\u2019").replace("\u201c", "\u201c")
+    return re.sub(r"[ \t]+", " ", text).strip()
+
+
+PERIOD_WORDS = ("dawn", "morning", "midday", "afternoon", "evening", "dusk",
+                "nightfall", "twilight", "sunset", "sunrise", "predawn",
+                "pre-morning", "night", "daybreak", "daylight", "small hours")
+NUMBER_WORDS = re.compile(
+    r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
+    r"thirty|forty|fifty|hundred|quarter|half|past|to|o.clock|oclock)\b")
+
+
+def is_generic_phrase(phrase):
+    """True when the phrase names a period of day rather than a time.
+
+    "dawn" and "early afternoon" are generic. "one minute past midnight",
+    "10.07" and "half past three" are not.
+    """
+    p = phrase.lower().strip()
+    if re.search(r"\d", p):
+        return False
+    if NUMBER_WORDS.search(p):
+        return False
+    return any(w in p for w in PERIOD_WORDS)
+
+
+def tokenize(quote, phrase):
+    """Split into (word, bold) tokens, bolding the first occurrence of phrase."""
+    text = clean(quote)
+    bold_span = None
+    if phrase:
+        idx = text.lower().find(phrase.lower())
+        if idx >= 0:
+            bold_span = (idx, idx + len(phrase))
+
+    tokens = []
+    pos = 0
+    for m in re.finditer(r"\S+|\n", text):
+        word = m.group(0)
+        start, end = m.span()
+        if word == "\n":
+            tokens.append(("\n", False))
+            continue
+        bold = bool(bold_span and start < bold_span[1] and end > bold_span[0])
+        tokens.append((word, bold))
+        pos = end
+    return tokens
+
+
+def wrap(tokens, font_r, font_b, max_width):
+    """Greedy wrap. Returns list of lines, each a list of (word, bold, width)."""
+    space_r = font_r.getlength(" ")
+    space_b = font_b.getlength(" ")
+    lines, cur, cur_w = [], [], 0.0
+    for word, bold in tokens:
+        if word == "\n":
+            lines.append(cur)
+            cur, cur_w = [], 0.0
+            continue
+        f = font_b if bold else font_r
+        w = f.getlength(word)
+        sp = space_b if bold else space_r
+        add = w if not cur else sp + w
+        if cur and cur_w + add > max_width:
+            lines.append(cur)
+            cur, cur_w = [(word, bold, w)], w
+        else:
+            cur.append((word, bold, w))
+            cur_w += add
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def layout(quote, phrase, size):
+    font_r = load_font(FONT_REGULAR, size, 400)
+    font_b = load_font(FONT_REGULAR, size, 700)
+    tokens = tokenize(quote, phrase)
+    lines = wrap(tokens, font_r, font_b, W - 2 * MARGIN)
+    return font_r, font_b, lines
+
+
+def render(quote, phrase, title, author, out_path):
+    size = BODY_SIZE
+    while size >= 34:
+        font_r, font_b, lines = layout(quote, phrase, size)
+        lh = int(size * LINE_HEIGHT / BODY_SIZE)
+        if MARGIN + len(lines) * lh <= BOTTOM_LIMIT:
+            break
+        size -= 3
+    else:
+        font_r, font_b, lines = layout(quote, phrase, 34)
+        lh = int(34 * LINE_HEIGHT / BODY_SIZE)
+
+    img = Image.new("L", (W, H), 255)
+    d = ImageDraw.Draw(img)
+
+    y = MARGIN
+    for line in lines:
+        x = MARGIN
+        for i, (word, bold, w) in enumerate(line):
+            f = font_b if bold else font_r
+            color = BOLD_COLOR if bold else BODY_COLOR
+            d.text((x, y), word, font=f, fill=color)
+            x += w
+            if i < len(line) - 1:
+                x += (font_b if bold else font_r).getlength(" ")
+        y += lh
+
+    # attribution, right aligned, pinned to the bottom.
+    # Keep the author together: break after the title, never inside the name.
+    af = load_font(FONT_ITALIC, ATTR_SIZE, 400)
+    maxw = W - 2 * MARGIN
+    one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
+    if af.getlength(one) <= maxw:
+        alines = [one]
+    elif title:
+        alines = ["\u2014%s," % title, author]
+    else:
+        alines = ["\u2014%s" % author]
+    ay = ATTR_BOTTOM - len(alines) * int(ATTR_SIZE * 1.25)
+    for line in alines:
+        lw = af.getlength(line)
+        d.text((W - MARGIN - lw, ay), line, font=af, fill=ATTR_COLOR)
+        ay += int(ATTR_SIZE * 1.25)
+
+    # The panel has 16 grey levels, so quantising to 16 loses nothing on the
+    # device and cuts the file by about a third.
+    if LEVELS:
+        step = 255 // (LEVELS - 1)
+        img = img.point(lambda v: int(round(v / step)) * step)
+
+    img.save(out_path, "PNG", optimize=True)
+    return out_path
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--csv", default=os.path.join(HERE, "data", "litclock_annotated.csv"))
+    ap.add_argument("--extra", action="append", default=[],
+                    help="additional corpus file, used to fill minutes the main corpus lacks")
+    ap.add_argument("--out", default=os.path.join(HERE, "images", "metadata"))
+    ap.add_argument("--only", help="render one minute, HH:MM")
+    ap.add_argument("--author", help="only quotes by this author (substring, case insensitive)")
+    ap.add_argument("--book", help="only quotes from this title (substring)")
+    ap.add_argument("--genre", help="only quotes whose flags field contains this tag")
+    ap.add_argument("--limit", type=int, default=0, help="stop after N images")
+    ap.add_argument("--missing", metavar="DIR",
+                    help="only render minutes that have no image in DIR yet")
+    ap.add_argument("--max-per-minute", type=int, default=0, metavar="N",
+                    help="render at most N pages per minute (0 = every quote)")
+    ap.add_argument("--sfw", action="store_true", help="skip quotes flagged nsfw")
+    ap.add_argument("--levels", type=int, default=16,
+                    help="grey levels per page; 16 matches the panel, 0 = full")
+    args = ap.parse_args()
+
+    global LEVELS
+    LEVELS = args.levels
+
+    rows = read_corpus(args.csv)
+    # The Herbert set ships alongside the main corpus; include it unless the
+    # caller already named it.
+    default_extra = os.path.join(HERE, "data", "herbert.csv")
+    extras = list(args.extra)
+    if os.path.exists(default_extra) and default_extra not in extras:
+        extras.append(default_extra)
+    for extra in extras:
+        rows += read_corpus(extra)
+
+    def keep(r):
+        if args.sfw and "nsfw" in r["flags"]:
+            return False
+        if args.author and args.author.lower() not in r["author"].lower():
+            return False
+        if args.book and args.book.lower() not in r["title"].lower():
+            return False
+        if args.genre and args.genre.lower() not in r["flags"].lower():
+            return False
+        if args.only and r["time"] != args.only:
+            return False
+        return True
+
+    rows = [r for r in rows if keep(r)]
+    if not rows:
+        print("no quotes matched", file=sys.stderr)
+        return 1
+
+    os.makedirs(args.out, exist_ok=True)
+    by_minute = {}
+    for r in rows:
+        by_minute.setdefault(r["time"], []).append(r)
+
+    # Prefer a quote that names an actual time over one that names a period,
+    # so a one-page-per-minute build is as precise as the corpus allows.
+    for minute in by_minute:
+        by_minute[minute].sort(key=lambda r: is_generic_phrase(r["phrase"]))
+
+    # --missing DIR: only render minutes that have no image in DIR yet
+    have = set()
+    if args.missing:
+        for name in os.listdir(args.missing):
+            m = re.match(r"quote_(\d{4})_", name)
+            if m:
+                have.add(m.group(1))
+
+    made = 0
+    for minute in sorted(by_minute):
+        if args.missing and minute.replace(":", "") in have:
+            continue
+        picks = by_minute[minute]
+        if args.max_per_minute:
+            picks = picks[:args.max_per_minute]
+        for i, r in enumerate(picks):
+            name = "quote_%s_%d_credits.png" % (minute.replace(":", ""), i)
+            render(r["quote"], r["phrase"], r["title"], r["author"],
+                   os.path.join(args.out, name))
+            made += 1
+            if args.limit and made >= args.limit:
+                print("rendered %d images into %s" % (made, args.out))
+                return 0
+    print("rendered %d images into %s" % (made, args.out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

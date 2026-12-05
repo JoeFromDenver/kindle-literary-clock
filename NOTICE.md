@@ -24,28 +24,34 @@ maintained by other people:
 - [vasilis/literary-clock](https://codeberg.org/vasilis/literary-clock), a
   Kindle-oriented fork with Dutch additions
 
-**The corpus is not distributed in this repository.** `generator/fetch-corpus.sh`
-downloads it from the upstream project when you build the pages. That keeps the
-copyright question where it belongs: with the people who collected the quotes,
-and with the authors who wrote them.
+`generator/data/litclock_annotated.csv` is a copy of that upstream file, and
+`generator/data/herbert.csv` is a small set of Frank Herbert quotations added
+for this build. The upstream corpus is published under
+[CC BY-NC-SA 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/), and the
+copy here is redistributed under the same terms: attribution, non-commercial,
+share-alike. If you build on it, keep the attribution and the license.
 
-The quotations remain the property of their authors and publishers. They are
-reproduced only as short excerpts, in the same spirit as the original project: a
-clock that tells the time with a sentence from a book.
+The quotations themselves remain the property of their authors and publishers.
+They are reproduced only as short excerpts, in the same spirit as the original
+project: a clock that tells the time with a sentence from a book.
 
-## The three sample pages
+## The pages
 
-`samples/` holds three rendered pages, included so you can see the output
-without building anything. They are derived from the corpus above and carry the
-same caveat.
+`docs/samples/` holds three rendered pages, and the release asset
+`kindle-clock-images.zip` holds all 1440. They are generated from the corpus
+above by `generator/generate.py`, so they carry the same CC BY-NC-SA 2.5 terms
+as the corpus.
 
 ## eventHandler
 
-`clock/eventHandler.sh` is **eventHandler 0.2 by dos1**, from
-[this MobileRead thread](https://www.mobileread.com/forums/showthread.php?t=198484).
-It is licensed **GPLv3 or later**, not MIT. It is included unmodified so the
-installer can put it in place on a Kindle that does not have it yet. If you
-redistribute this repository, keep that file and this notice together.
+This repository does **not** ship dos1's `eventHandler`. The boot job is our own
+upstart unit, `clock/kindle_clock.conf`, which is MIT like the rest of the code.
+
+If the Kindle already has eventHandler installed, `install.sh` also drops a copy
+of `clock.sh` in `/mnt/us/scripts/startup`, because that path survives a
+firmware update. eventHandler itself is **eventHandler 0.2 by dos1**, from
+[this MobileRead thread](https://www.mobileread.com/forums/showthread.php?t=198484),
+licensed **GPLv3 or later**. It is not included here and is not required.
 
 ## The font
 
@@ -55,8 +61,9 @@ Open Font License 1.1. The license text is in `generator/fonts/OFL.txt`.
 
 ## What this repository adds
 
-The boot takeover through eventHandler, the daylight-saving fix, the ghosting
-refresh, the page generator, and the documentation. Those are MIT, see LICENSE.
+The boot takeover through an upstart job, the daylight-saving fix, the ghosting
+refresh, the page generator, the Frank Herbert set, and the documentation. Those
+are MIT, see LICENSE.
 
 ## Prior art worth reading
 
@@ -67,4 +74,4 @@ refresh, the page generator, and the documentation. Those are MIT, see LICENSE.
 - [NiLuJe's Kindle hacks](https://www.mobileread.com/forums/showthread.php?t=225030):
   the jailbreak and USBNetwork packages
 - [dos1's eventHandler](https://www.mobileread.com/forums/showthread.php?t=198484):
-  the boot hook this build uses
+  an alternative boot hook, supported but not bundled

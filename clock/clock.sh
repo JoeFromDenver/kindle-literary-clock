@@ -1,12 +1,12 @@
 #!/bin/sh
 # Kindle literary clock: boot entry point.
 #
-# eventHandler runs every file in /mnt/us/scripts/startup in the background at
-# boot. This is that file. It takes the screen away from the Kindle framework,
-# then loops forever, drawing a new page every minute.
+# The upstart job /etc/init/kindle_clock.conf runs this at boot, and restarts
+# it if it dies. The PID file below keeps a second copy from fighting the first
+# for the framebuffer.
 #
-# It survives reboots because it lives on the USB partition, which is not
-# touched by a firmware update or a reset of the system partition.
+# It takes the screen away from the Kindle framework, then loops forever,
+# drawing a new page every minute.
 
 CONF=/mnt/us/timelit/clock.conf
 [ -f "$CONF" ] && . "$CONF"
@@ -67,12 +67,25 @@ light_for_power() {
 }
 
 LAST=""
+LASTSYNC=/mnt/us/timelit/lastsync
 while :; do
 	WANT=$(light_for_power)
 	if [ "$WANT" != "$LAST" ]; then
 		lipc-set-prop com.lab126.powerd flIntensity "$WANT" >/dev/null 2>&1
 		LAST="$WANT"
 	fi
+
+	# Correct the clock once a day. tmd keeps time while the Kindle is online;
+	# this covers one that has been offline for a while. Detached, so a slow or
+	# unreachable server never stalls the clock.
+	now=$(date +%s)
+	last=$(cat "$LASTSYNC" 2>/dev/null || echo 0)
+	if [ $((now - last)) -gt 86400 ]; then
+		echo "$now" > "$LASTSYNC"
+		killall ntpd 2>/dev/null
+		(/usr/bin/ntpd -q >/dev/null 2>&1 &)
+	fi
+
 	/mnt/us/timelit/timelit.sh
 	sleep 55
 done

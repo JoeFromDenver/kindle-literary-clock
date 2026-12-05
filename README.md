@@ -14,8 +14,8 @@ an old Kindle, a computer, and about an hour.
 
 ## What you need
 
-- A **jailbroken Kindle**. Tested on a Kindle Paperwhite 1 (2012) running
-  firmware 5.4.4. Other Kindle 4/5 models should work; see
+- A **jailbroken Kindle**. Built and tested on a Kindle Paperwhite 1 (2012)
+  running firmware **5.4.4**. Other Kindle 4/5 models should work; see
   [docs/jailbreak.md](docs/jailbreak.md).
 - **SSH access** to the Kindle over Wi-Fi. The jailbreak guide covers it.
 - A **computer** with a USB cable, to copy files across.
@@ -81,6 +81,7 @@ Edit `/mnt/us/timelit/clock.conf` over SSH, then reboot.
 | `FL_INTENSITY_BATTERY` | `0` | Frontlight brightness on battery. |
 | `REFRESH_EVERY` | `5` | Full e-ink refresh every N pages, which clears ghosting. |
 | `TZFILE` | `America/Denver` | Which timezone file to use. |
+| `START_DELAY` | `0` | Seconds to wait before taking the screen at boot. |
 
 For another timezone, copy the matching file from `/usr/share/zoneinfo` on any
 Linux machine to `/mnt/us/timelit/tz/`, and point `TZFILE` at it. The file is
@@ -107,8 +108,9 @@ sh /mnt/us/kindle-clock/uninstall.sh
 ```
 
 That stops the clock, removes the boot job, and starts the framework again. The
-pages and scripts stay in `/mnt/us/timelit`; delete that folder to remove
-everything.
+pages and scripts stay in `/mnt/us/timelit`, but nothing starts them at boot any
+more. Run `install.sh` again to bring the clock back, or delete
+`/mnt/us/timelit` to remove everything.
 
 ## Making your own pages
 
@@ -130,13 +132,26 @@ Options:
 --sfw                        skip quotes flagged nsfw
 --only 09:59                 render a single minute
 --missing ../images          only fill minutes that have no page yet
---max-per-minute 1           one page per minute instead of every quote
+--max-per-minute 1           at most one page per minute instead of every quote
 --extra data/herbert.csv     add another corpus file
+--limit 20                   stop after 20 pages
 ```
 
-`data/litclock_annotated.csv` is the shared corpus, 3600 quotes covering 1432
-of the 1440 minutes. `data/herbert.csv` fills the last eight with Frank Herbert,
-and adds a handful more across the day. It is loaded automatically.
+`data/litclock_annotated.csv` is the shared corpus: 3626 quotes covering 1432
+of the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes. Eight of
+them fill the minutes the main corpus cannot cover (06:07, 06:18, 08:21, 10:28,
+11:46, 12:31, 13:36, 18:44); the other twelve add pages across the day. It is
+**not** loaded automatically: pass it with `--extra`.
+
+The release zip is one page per minute: 1440 pages, one for every minute of the
+day. To rebuild a complete set from the corpus:
+
+```
+python3 generate.py --extra data/herbert.csv --max-per-minute 1 --out ../images
+```
+
+Without `--max-per-minute` the generator renders every quote in the corpus
+(3626 pages), which is what you want if you like the variety.
 
 So a Frank Herbert clock is one command:
 
@@ -153,7 +168,8 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 ## How it works
 
 - `/etc/init/kindle_clock.conf` is an upstart job. It starts the clock once the
-  Kindle userland is up, and restarts it if it ever dies.
+  Kindle userland is up, and restarts it if it ever dies. On 5.4.4 `/etc/init`
+  is a symlink to `/etc/upstart`, so the same file works on both layouts.
 - `clock.sh` waits for the USB partition and the Kindle framework, stops the
   framework and the X session under it, sets the frontlight, clears the screen,
   and then loops.
@@ -161,9 +177,20 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
   for that minute, and draws it with `eips`, the Kindle's framebuffer tool.
 - Every fifth page is drawn with a full waveform update (`eips -f`), which
   flashes the panel and clears the ghosting that e-ink accumulates.
+- The timezone comes from a real tzfile on the USB partition, read through
+  `TZ=`. That is what makes daylight saving work without touching anything
+  twice a year.
+- `install.sh` writes `/etc/ntp.conf`, and `clock.sh` runs `ntpd -q` once a day,
+  so a Kindle that has been offline for a while corrects its clock.
 
 There is no network dependency and no live text rendering. The Kindle is just
 showing a picture, which is why it runs for years on a 2012 processor.
+
+If the Kindle already runs dos1's `eventHandler`, you can also copy
+`clock/clock.sh` to `/mnt/us/scripts/startup/clock.sh`. That path lives on the
+USB partition, so it survives a firmware update that wipes the system partition.
+A PID file keeps the two copies from fighting. The installer does not do this
+for you, because two autostart paths are one more thing to debug.
 
 ## Troubleshooting
 
@@ -180,4 +207,5 @@ project, and the annotated corpus is maintained in
 This repository adds the boot takeover, the daylight-saving fix, the ghosting
 refresh, the page generator, and the Frank Herbert set. See [NOTICE.md](NOTICE.md).
 
-Code is MIT. Quotes belong to their authors.
+The code is MIT. The quote corpus is CC BY-NC-SA 2.5, and the quotes themselves
+belong to their authors.

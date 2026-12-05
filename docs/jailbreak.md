@@ -91,7 +91,8 @@ The jailbreak itself is not removable without a factory reset. Everything this
 project installs is removable:
 
 ```
-rm /etc/init/kindle_clock.conf
+rm -f /etc/init/kindle_clock.conf /etc/upstart/kindle_clock.conf
+rm -f /mnt/us/scripts/startup/clock.sh
 rm -rf /mnt/us/timelit
 reboot
 ```

@@ -88,10 +88,11 @@ start framework
 start x
 ```
 
-To stop the clock permanently:
+To stop the clock permanently, run `uninstall.sh`, or by hand:
 
 ```
-rm /etc/init/kindle_clock.conf
+rm -f /etc/init/kindle_clock.conf /etc/upstart/kindle_clock.conf
+rm -f /mnt/us/scripts/startup/clock.sh
 reboot
 ```
 

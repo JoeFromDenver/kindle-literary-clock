@@ -25,30 +25,7 @@ die()  { echo "!! $*" >&2; exit 1; }
 
 say "installing from $SRC"
 
-# --- 1. the boot hook -----------------------------------------------------
-# eventHandler is dos1's tiny upstart job: at boot it runs everything in
-# /mnt/us/scripts/startup. It lives on the USB partition, so the clock survives
-# reboots and firmware updates without KUAL, and the rootfs is only touched
-# once, here.
-if [ -x /usr/local/bin/eventHandler.sh ]; then
-	say "eventHandler is already installed, leaving it alone"
-else
-	say "installing eventHandler"
-	mntroot rw >/dev/null 2>&1 || true
-	cp "$SRC/clock/eventHandler.sh" /usr/local/bin/eventHandler.sh
-	chmod 755 /usr/local/bin/eventHandler.sh
-	# 5.4.x and older read /etc/init; 5.6 and newer read /etc/upstart.
-	if [ -d /etc/upstart ]; then
-		cp "$SRC/clock/event_handler.conf" /etc/upstart/event_handler.conf
-	else
-		cp "$SRC/clock/event_handler.conf" /etc/init/event_handler.conf
-	fi
-	mntroot ro >/dev/null 2>&1 || true
-fi
-
-mkdir -p /mnt/us/scripts/startup
-
-# --- 2. the clock ---------------------------------------------------------
+# --- 1. the clock ---------------------------------------------------------
 say "installing the clock"
 mkdir -p /mnt/us/timelit/tz /mnt/us/timelit/images/metadata
 for f in timelit.sh clock.sh; do
@@ -65,12 +42,12 @@ else
 fi
 chmod 644 /mnt/us/timelit/clock.conf
 
-# --- 3. the timezone ------------------------------------------------------
+# --- 2. the timezone ------------------------------------------------------
 # A stock Kindle's /var/local/system/tz is a fixed offset with no transitions,
 # which is why daylight saving never works. Replace it with a real zone file.
 say "installing the timezone file"
 cp "$SRC/clock/tz/America_Denver" /mnt/us/timelit/tz/America_Denver
-head -c 4 /mnt/us/timelit/tz/America_Denver | grep -q TZif \
+dd if=/mnt/us/timelit/tz/America_Denver bs=1 count=4 2>/dev/null | grep -q TZif \
 	|| warn "the timezone file does not look like a TZif file; the clock will fall back to UTC"
 mntroot rw >/dev/null 2>&1 || true
 if [ -f /var/local/system/tz ] && [ ! -f /var/local/system/tz.bak-$STAMP ]; then
@@ -79,19 +56,47 @@ fi
 cat /mnt/us/timelit/tz/America_Denver > /var/local/system/tz
 mntroot ro >/dev/null 2>&1 || true
 
-# --- 4. the pages ---------------------------------------------------------
+# --- 3. the pages ---------------------------------------------------------
 say "installing the pages"
 cp "$SRC"/images/*.png /mnt/us/timelit/images/metadata/
 COUNT=$(ls /mnt/us/timelit/images/metadata/*.png 2>/dev/null | wc -l)
 say "$COUNT pages installed"
 
-# --- 5. the startup hook --------------------------------------------------
-say "installing the startup hook"
-if [ -f /mnt/us/scripts/startup/clock.sh ]; then
-	cp /mnt/us/scripts/startup/clock.sh /mnt/us/timelit/clock.sh.bak-$STAMP
+# --- 4. the boot job ------------------------------------------------------
+# An upstart job on the system partition. It starts the clock once the Kindle
+# userland is up and restarts it if it dies. 5.4.x and older read /etc/init;
+# 5.6 and newer read /etc/upstart. On 5.4.4 /etc/init is a symlink to
+# /etc/upstart, so either path works.
+say "installing the boot job"
+mntroot rw >/dev/null 2>&1 || true
+if [ -d /etc/upstart ]; then
+	JOBDIR=/etc/upstart
+else
+	JOBDIR=/etc/init
 fi
-cp "$SRC/clock/clock.sh" /mnt/us/scripts/startup/clock.sh
-chmod 755 /mnt/us/scripts/startup/clock.sh
+if [ -f "$JOBDIR/kindle_clock.conf" ]; then
+	cp "$JOBDIR/kindle_clock.conf" "$JOBDIR/kindle_clock.conf.bak-$STAMP"
+fi
+cp "$SRC/clock/kindle_clock.conf" "$JOBDIR/kindle_clock.conf"
+chmod 644 "$JOBDIR/kindle_clock.conf"
+mntroot ro >/dev/null 2>&1 || true
+
+# --- 5. optional: dos1's eventHandler -------------------------------------
+# Not installed by default. If the Kindle already runs eventHandler, a copy of
+# clock.sh in /mnt/us/scripts/startup gives a second autostart path that lives
+# on the USB partition and survives a firmware update. The PID file in clock.sh
+# keeps the two copies from fighting. See README "How it works".
+
+# --- 6. ntp ---------------------------------------------------------------
+# The clock corrects itself once a day with `ntpd -q`. That needs a config
+# file, and a stock Kindle has none.
+say "installing the ntp config"
+mntroot rw >/dev/null 2>&1 || true
+if [ -f /etc/ntp.conf ] && [ ! -f /etc/ntp.conf.bak-$STAMP ]; then
+	cp /etc/ntp.conf /etc/ntp.conf.bak-$STAMP
+fi
+printf 'server 132.163.97.1\nserver 132.163.96.1\n' > /etc/ntp.conf
+mntroot ro >/dev/null 2>&1 || true
 
 say "done"
 echo

@@ -27,10 +27,10 @@ installer, the page generator, and the documentation.
 
 It does not cover:
 
-- the quotations, which belong to their authors and publishers, or the quote
-  corpus, which is not distributed here;
-- `clock/eventHandler.sh`, which is eventHandler 0.2 by dos1 and is licensed
-  GPLv3 or later;
+- the quotations, which belong to their authors and publishers;
+- the quote corpus in `generator/data/` and the pages generated from it, which
+  are distributed under CC BY-NC-SA 2.5, the license of the upstream
+  [literature-clock](https://github.com/JohsEnevoldsen/literature-clock) corpus;
 - the Gelasio font in `generator/fonts/`, which is licensed under the SIL Open
   Font License 1.1.
 
