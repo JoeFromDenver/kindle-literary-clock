@@ -22,7 +22,8 @@ entry at all:
 | Model | Where to look |
 |---|---|
 | Kindle 4 | **Menu > Settings**, then the second page. The version is at the bottom. |
-| Kindle Touch, Paperwhite | **Menu > Settings > Menu > Device Info** |
+| Kindle Touch | **Settings > Device Settings**, then the menu button in the top right, then **Device Info** |
+| Paperwhite | **Menu > Settings > Menu > Device Info** |
 | Kindle 3 | **Menu > Settings**, then the second page |
 | Anything else | The version is usually on the Settings page itself, under **Version** |
 
@@ -48,7 +49,9 @@ open an issue; the method is different.
 3. Copy **the contents** of that zip, not the zip itself, to the root of the
    Kindle drive, next to `documents`.
 4. Eject and unplug the Kindle.
-5. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**.
+5. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**. On a Kindle
+   Touch, "Menu" is the button in the top right of the screen, not a physical
+   key.
 
 The updater will not actually run. That is normal. After a few seconds the words
 `**** JAILBREAK ****` appear at the bottom of the screen. That is the only
