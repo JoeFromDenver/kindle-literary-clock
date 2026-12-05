@@ -30,6 +30,19 @@ ATTR_BOTTOM = 997
 BOTTOM_LIMIT = 930
 LEVELS = 16
 
+
+def set_size(w, h):
+    """Scale the layout to another panel. 758x1024 is the reference."""
+    global W, H, MARGIN, BODY_SIZE, LINE_HEIGHT, ATTR_SIZE, ATTR_BOTTOM, BOTTOM_LIMIT
+    s = w / 758.0
+    W, H = w, h
+    MARGIN = int(round(26 * s))
+    BODY_SIZE = int(round(73 * s))
+    LINE_HEIGHT = int(round(92 * s))
+    ATTR_SIZE = int(round(28 * s))
+    ATTR_BOTTOM = h - int(round(27 * s))
+    BOTTOM_LIMIT = h - int(round(94 * s))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_REGULAR = os.path.join(HERE, "fonts", "Gelasio.ttf")
 FONT_ITALIC = os.path.join(HERE, "fonts", "Gelasio-Italic.ttf")
@@ -222,10 +235,19 @@ def main():
     ap.add_argument("--sfw", action="store_true", help="skip quotes flagged nsfw")
     ap.add_argument("--levels", type=int, default=16,
                     help="grey levels per page; 16 matches the panel, 0 = full")
+    ap.add_argument("--size", default="758x1024", metavar="WxH",
+                    help="panel size; 758x1024 (Paperwhite 1) is the reference, "
+                         "600x800 for a Kindle 4 or Touch")
     args = ap.parse_args()
 
     global LEVELS
     LEVELS = args.levels
+    try:
+        sw, sh = [int(x) for x in args.size.lower().split("x")]
+        set_size(sw, sh)
+    except ValueError:
+        print("--size wants WxH, for example 600x800", file=sys.stderr)
+        return 2
 
     rows = read_corpus(args.csv)
     # The Herbert set ships alongside the main corpus; include it unless the

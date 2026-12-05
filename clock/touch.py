@@ -115,7 +115,29 @@ def log(msg):
         pass
 
 
+def screen_size():
+    """Ask the framebuffer, so the zones fit whatever panel this is."""
+    try:
+        out = subprocess.check_output(["eips", "-i"])
+        w = h = 0
+        for line in out.splitlines():
+            line = line.strip()
+            if line.startswith("xres:"):
+                w = int(line.split(":")[1])
+            elif line.startswith("yres:"):
+                h = int(line.split(":")[1])
+        if w and h:
+            return w, h
+    except Exception:
+        pass
+    return 758, 1024
+
+
 def main():
+    global W, H, TOP_STRIP
+    W, H = screen_size()
+    TOP_STRIP = int(round(140 * H / 1024.0))
+
     if already_running():
         return 0
     open(PIDFILE, "w").write(str(os.getpid()))

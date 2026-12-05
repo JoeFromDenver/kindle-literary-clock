@@ -19,9 +19,8 @@ an old Kindle, a computer, and about an hour.
   [docs/jailbreak.md](docs/jailbreak.md).
 - **SSH access** to the Kindle over Wi-Fi. The jailbreak guide covers it.
 - A **computer** with a USB cable, to copy files across.
-- The **pages**: 1440 images, one per minute of the day. Download
-  `kindle-clock-images.zip` from the Releases page and unzip it. It is about
-  62 MB.
+- The **release zip**, `kindle-clock.zip`, from the Releases page. It is about
+  110 MB and holds the scripts and all 3646 pages.
 
 ## Install
 
@@ -33,10 +32,12 @@ password on a jailbroken Kindle is `mario`.
 
 ### 2. Copy the files across
 
+Download `kindle-clock.zip` from the Releases page and unzip it. You get one
+folder called `kindle-clock`.
+
 Plug the Kindle into your computer with the USB cable. It mounts as a drive
-called `Kindle`. Copy the whole `kindle-clock` folder from this repository onto
-that drive, next to the `documents` folder. Then copy the `images` folder from
-the zip into `kindle-clock/images`.
+called `Kindle`. Copy the whole `kindle-clock` folder onto that drive, next to
+the `documents` folder.
 
 You should end up with:
 
@@ -45,7 +46,7 @@ Kindle/
   kindle-clock/
     install.sh
     clock/
-    images/          <- 1440 .png files
+    images/          <- 3646 .png files
 ```
 
 Eject the Kindle.
@@ -149,6 +150,8 @@ Options:
 --only 09:59                 render a single minute
 --missing ../images          only fill minutes that have no page yet
 --max-per-minute 1           at most one page per minute instead of every quote
+--size 600x800               panel size; 758x1024 is the reference
+--levels 16                  grey levels per page; 16 matches the panel
 --extra data/herbert.csv     add another corpus file
 --limit 20                   stop after 20 pages
 ```
@@ -223,7 +226,8 @@ for you, because two autostart paths are one more thing to debug.
 
 ## Troubleshooting
 
-See [docs/troubleshooting.md](docs/troubleshooting.md).
+See [docs/troubleshooting.md](docs/troubleshooting.md). For a second device or a
+different model, [docs/testing.md](docs/testing.md) has the checklist.
 
 ## Credits
 
