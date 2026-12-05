@@ -84,12 +84,22 @@ and try again.
 ## 2. USBNetwork, for SSH over Wi-Fi
 
 1. Unpack `kindle-usbnet-0.22.N-r19297.tar.xz`.
-2. Copy `Update_usbnet_0.22.N_install_touch_pw.bin` to the root of the Kindle
+2. **Delete everything the jailbreak left on the root first**: the
+   `Update_jb_...bin`, `bridge.conf`, `bridge.sh`, `developer.keystore`,
+   `gandalf`, `jb.sh` and `json_simple-1.1.jar`. The updater ignores everything
+   if more than one `.bin` is sitting there, and **Update Your Kindle** stays
+   greyed out.
+3. Copy `Update_usbnet_0.22.N_install_touch_pw.bin` to the root of the Kindle
    drive. (`touch_pw` means Touch and Paperwhite. There is a separate
-   `pw2_and_up` file for newer devices.)
-3. Eject and unplug.
-4. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**. This one
+   `pw2_and_up` file for newer devices.) The file itself goes at the root, not
+   the `USBNetwork` folder it came in.
+4. Eject and unplug.
+5. On the Kindle: **Menu > Settings > Menu > Update Your Kindle**. This one
    reboots when it finishes.
+
+If it is still greyed out, restart the Kindle (**Menu > Settings > Menu >
+Restart**) with the file in place, and try again. The updater daemon sometimes
+misses a file that arrived while it was busy.
 
 SSH over Wi-Fi is **off** by default. Turn it on by editing the config file on
 the Kindle drive with any text editor, before you unplug:
