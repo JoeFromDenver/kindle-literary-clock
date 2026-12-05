@@ -5,9 +5,25 @@ Read it once before you start.
 
 ## Check your firmware
 
-On the Kindle: **Menu > Settings > Device Info**. Write down the firmware
-version. This project was built and tested on **5.4.4** (Kindle Paperwhite 1,
-2012).
+The menu path differs by model, and on some Kindles there is no **Device Info**
+entry at all:
+
+| Model | Where to look |
+|---|---|
+| Kindle 4 | **Menu > Settings**, then the second page. The version is at the bottom. |
+| Kindle Touch, Paperwhite | **Menu > Settings > Menu > Device Info** |
+| Kindle 3 | **Menu > Settings**, then the second page |
+| Anything else | The version is usually on the Settings page itself, under **Version** |
+
+The **serial number** is printed on the back of the case, on a small label, and
+on the box. You need it for the root password later, not for the jailbreak.
+
+Write both down. This project was built and tested on **5.4.4** (Kindle
+Paperwhite 1, 2012).
+
+If neither the version nor the serial is where this table says, take a photo of
+the Settings screen and the back label and open an issue. That is how this table
+gets better.
 
 ## 1. Jailbreak
 
