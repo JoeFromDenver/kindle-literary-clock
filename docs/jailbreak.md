@@ -48,15 +48,29 @@ the reason the key file lives at `/mnt/us/usbnet/etc/authorized_keys`.
 2. Install it with MRPI (copy the `.bin` to the root, then **Update Your
    Kindle**), or by hand if the package says so.
 3. Open **KUAL > USBNetwork > Toggle USBNetwork** and set it to **Wi-Fi**.
-4. Set a root password. Over SSH or from a terminal:
+
+### The root password
+
+There is no single default. It depends on the model and the firmware:
+
+- **Kindle 4 on firmware 4.0.1:** `mario`.
+- **Kindle 4 on 4.1.1 and later, and most Kindle 5 devices:** derived from the
+  serial number. Find the serial in **Settings > Device Info**, enter it at
+  <https://www.sven.de/kindle/>, and it prints the password.
+- **Some jailbreaks** leave the main partition's password alone, and USBNetwork
+  accepts any password or keys only. If a password is refused, try an empty one.
+
+If none of that works, set one yourself over USB networking. Plug the Kindle in,
+switch USBNetwork to **USB**, then:
 
 ```
+ssh root@192.168.15.244
 mntroot rw
 passwd
 mntroot ro
 ```
 
-The stock password on a jailbroken Kindle is `mario`. Change it.
+Change it to something you will remember. The clock does not care what it is.
 
 ## 4. Find the Kindle on your network
 
