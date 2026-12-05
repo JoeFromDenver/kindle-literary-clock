@@ -77,6 +77,11 @@ The updater will not actually run. That is normal. After a few seconds the words
 `**** JAILBREAK ****` appear at the bottom of the screen. That is the only
 confirmation you get, and you will not see it again.
 
+**Restart the Kindle before installing anything else** (**Menu > Settings >
+Menu > Restart**). The developer key the jailbreak installs only becomes active
+on the next boot. Copy a package before that restart and the updater rejects it:
+the file disappears and **Update Your Kindle** stays greyed out.
+
 If **Update Your Kindle** is greyed out, the files are in the wrong place, or
 there is another `.bin` left on the root. Remove everything, restart the Kindle,
 and try again.
