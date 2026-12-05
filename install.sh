@@ -12,10 +12,26 @@ set -e
 
 SRC=$(cd "$(dirname "$0")" && pwd)
 STAMP=$(date +%Y%m%d-%H%M%S)
+CONF=/mnt/us/timelit/clock.conf
 
 say()  { echo "== $*"; }
 warn() { echo "!! $*" >&2; }
 die()  { echo "!! $*" >&2; exit 1; }
+
+# Set KEY=VALUE in clock.conf, replacing the line if it is already there.
+set_conf() {
+	key=$1
+	val=$2
+	if grep -q "^${key}=" "$CONF" 2>/dev/null; then
+		sed "s|^${key}=.*|${key}=${val}|" "$CONF" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
+	else
+		echo "${key}=${val}" >> "$CONF"
+	fi
+}
+
+get_conf() {
+	grep "^${1}=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2-
+}
 
 # --- sanity ---------------------------------------------------------------
 [ -d /mnt/us ] || die "no /mnt/us: this does not look like a Kindle"
@@ -35,34 +51,24 @@ for f in timelit.sh clock.sh touch.py; do
 	cp "$SRC/clock/$f" "/mnt/us/timelit/$f"
 	chmod 755 "/mnt/us/timelit/$f"
 done
-if [ -f /mnt/us/timelit/clock.conf ]; then
+if [ -f "$CONF" ]; then
 	say "keeping your existing clock.conf"
 else
-	cp "$SRC/clock/clock.conf" /mnt/us/timelit/clock.conf
+	cp "$SRC/clock/clock.conf" "$CONF"
 fi
-chmod 644 /mnt/us/timelit/clock.conf
+chmod 644 "$CONF"
 
-# --- 2. the timezone ------------------------------------------------------
-# A stock Kindle's /var/local/system/tz is a fixed offset with no transitions,
-# which is why daylight saving never works. Replace it with a real zone file.
-say "installing the timezone file"
-cp "$SRC/clock/tz/America_Denver" /mnt/us/timelit/tz/America_Denver
-dd if=/mnt/us/timelit/tz/America_Denver bs=1 count=4 2>/dev/null | grep -q TZif \
-	|| warn "the timezone file does not look like a TZif file; the clock will fall back to UTC"
-mntroot rw >/dev/null 2>&1 || true
-if [ -f /var/local/system/tz ] && [ ! -f /var/local/system/tz.bak-$STAMP ]; then
-	cp /var/local/system/tz /var/local/system/tz.bak-$STAMP
-fi
-cat /mnt/us/timelit/tz/America_Denver > /var/local/system/tz
-mntroot ro >/dev/null 2>&1 || true
+# Every zone file we ship, so the timezone can be changed later by editing
+# clock.conf alone.
+cp -R "$SRC/clock/tz/." /mnt/us/timelit/tz/
 
-# --- 3. the pages ---------------------------------------------------------
+# --- 2. the pages ---------------------------------------------------------
 say "installing the pages"
 cp "$SRC"/images/*.png /mnt/us/timelit/images/metadata/
 COUNT=$(ls /mnt/us/timelit/images/metadata/*.png 2>/dev/null | wc -l)
 say "$COUNT pages installed"
 
-# --- 4. the boot job ------------------------------------------------------
+# --- 3. the boot job ------------------------------------------------------
 # An upstart job on the system partition. It starts the clock once the Kindle
 # userland is up and restarts it if it dies. 5.4.x and older read /etc/init;
 # 5.6 and newer read /etc/upstart. On 5.4.4 /etc/init is a symlink to
@@ -81,13 +87,13 @@ cp "$SRC/clock/kindle_clock.conf" "$JOBDIR/kindle_clock.conf"
 chmod 644 "$JOBDIR/kindle_clock.conf"
 mntroot ro >/dev/null 2>&1 || true
 
-# --- 5. optional: dos1's eventHandler -------------------------------------
+# --- 4. optional: dos1's eventHandler -------------------------------------
 # Not installed by default. If the Kindle already runs eventHandler, a copy of
 # clock.sh in /mnt/us/scripts/startup gives a second autostart path that lives
 # on the USB partition and survives a firmware update. The PID file in clock.sh
 # keeps the two copies from fighting. See README "How it works".
 
-# --- 6. ntp ---------------------------------------------------------------
+# --- 5. ntp ---------------------------------------------------------------
 # The clock corrects itself once a day with `ntpd -q`. That needs a config
 # file, and a stock Kindle has none.
 say "installing the ntp config"
@@ -98,31 +104,158 @@ fi
 printf 'server 132.163.97.1\nserver 132.163.96.1\n' > /etc/ntp.conf
 mntroot ro >/dev/null 2>&1 || true
 
-# --- 7. nightlight --------------------------------------------------------
-# The frontlight is off between 22:00 and 06:00 by default, so the clock does
-# not glow in a dark room. Ask once, if there is a terminal to ask on.
-if [ -t 0 ]; then
-	echo
-	printf "Leave the frontlight on overnight (nightlight mode)? [y/N] "
-	read answer
-	case "$answer" in
-		y|Y|yes|YES) nl=1 ;;
-		*) nl=0 ;;
+# --- 6. the setup questions ----------------------------------------------
+# Only when there is a terminal to ask on. A non-interactive install keeps the
+# defaults in clock.conf.
+
+# pick_zone ZONE... -> echoes the chosen zone. The menu goes to stderr so the
+# caller can capture the answer with $( ).
+pick_zone() {
+	i=1
+	for z in "$@"; do
+		printf "   %2d) %s\n" "$i" "$z" >&2
+		i=$((i+1))
+	done
+	printf "   Choose [1]: " >&2
+	read n || n=""
+	case "$n" in
+		''|*[!0-9]*) n=1 ;;
 	esac
-	if grep -q '^NIGHTLIGHT=' /mnt/us/timelit/clock.conf 2>/dev/null; then
-		sed "s/^NIGHTLIGHT=.*/NIGHTLIGHT=$nl/" /mnt/us/timelit/clock.conf > /mnt/us/timelit/clock.conf.tmp \
-			&& mv /mnt/us/timelit/clock.conf.tmp /mnt/us/timelit/clock.conf
-	else
-		echo "NIGHTLIGHT=$nl" >> /mnt/us/timelit/clock.conf
-	fi
-	say "nightlight mode: $nl"
+	i=1
+	for z in "$@"; do
+		if [ "$i" = "$n" ]; then
+			echo "$z"
+			return 0
+		fi
+		i=$((i+1))
+	done
+}
+
+choose_timezone() {
+	cur=$(get_conf TZFILE)
+	cur=${cur#/mnt/us/timelit/tz/}
+	# An older install pointed TZFILE at a flat file such as America_Denver.
+	# The zone tree replaced it, so move the setting across.
+	case "$cur" in
+		*/*) [ -f "/mnt/us/timelit/tz/$cur" ] || cur=America/Denver ;;
+		*) cur=America/Denver ;;
+	esac
+	set_conf TZFILE "/mnt/us/timelit/tz/$cur"
+
+	while :; do
+		echo
+		echo "== Timezone"
+		echo "   The clock needs your local time: the right minute, and the"
+		echo "   right hour to turn the frontlight off."
+		echo
+		echo "   Current: $cur"
+		echo
+		echo "   1) United States"
+		echo "   2) Canada"
+		echo "   3) Europe"
+		echo "   4) Asia"
+		echo "   5) Australia and Pacific"
+		echo "   6) South America"
+		echo "   7) Africa and Middle East"
+		echo "   8) UTC"
+		echo "   9) Type a zone name"
+		echo "   q) Keep the current zone"
+		printf "   Choose [q]: "
+		read c || c=""
+		case "$c" in
+			1) z=$(pick_zone America/New_York America/Detroit America/Chicago \
+				America/Denver America/Phoenix America/Los_Angeles \
+				America/Anchorage Pacific/Honolulu) ;;
+			2) z=$(pick_zone America/Toronto America/Winnipeg America/Edmonton \
+				America/Vancouver America/Halifax America/St_Johns) ;;
+			3) z=$(pick_zone Europe/London Europe/Dublin Europe/Lisbon \
+				Europe/Madrid Europe/Paris Europe/Brussels Europe/Amsterdam \
+				Europe/Berlin Europe/Zurich Europe/Rome Europe/Vienna \
+				Europe/Prague Europe/Warsaw Europe/Stockholm Europe/Oslo \
+				Europe/Copenhagen Europe/Helsinki Europe/Athens \
+				Europe/Istanbul Europe/Moscow Europe/Kyiv) ;;
+			4) z=$(pick_zone Asia/Jerusalem Asia/Dubai Asia/Karachi \
+				Asia/Kolkata Asia/Dhaka Asia/Bangkok Asia/Singapore \
+				Asia/Hong_Kong Asia/Shanghai Asia/Taipei Asia/Seoul Asia/Tokyo) ;;
+			5) z=$(pick_zone Australia/Perth Australia/Adelaide \
+				Australia/Brisbane Australia/Sydney Australia/Melbourne \
+				Pacific/Auckland) ;;
+			6) z=$(pick_zone America/Sao_Paulo America/Argentina/Buenos_Aires \
+				America/Santiago America/Bogota America/Lima America/Mexico_City) ;;
+			7) z=$(pick_zone Africa/Cairo Africa/Lagos Africa/Johannesburg \
+				Africa/Nairobi Asia/Riyadh) ;;
+			8) z=UTC ;;
+			9) printf "   Zone name, for example Europe/Madrid: "
+			   read z || z="" ;;
+			q|Q|"") return 0 ;;
+			*) continue ;;
+		esac
+
+		[ -z "$z" ] && continue
+		if [ ! -f "/mnt/us/timelit/tz/$z" ]; then
+			echo "   no zone file for $z"
+			echo "   copy it from /usr/share/zoneinfo on a Linux machine to"
+			echo "   /mnt/us/timelit/tz/$z, then set TZFILE in clock.conf"
+			continue
+		fi
+
+		set_conf TZFILE "/mnt/us/timelit/tz/$z"
+		cur=$z
+		echo
+		echo "   Set to $z. Local time now:"
+		echo "   $(TZ=/mnt/us/timelit/tz/$z date)"
+		return 0
+	done
+}
+
+ask_nightlight() {
+	echo
+	echo "== Frontlight at night"
+	echo "   By default the frontlight goes off between 22:00 and 06:00, so the"
+	echo "   clock does not glow in a dark room."
+	echo
+	printf "   Leave it on overnight instead (nightlight mode)? [y/N] "
+	read a || a=""
+	case "$a" in
+		y|Y|yes|YES) set_conf NIGHTLIGHT 1; echo "   nightlight on" ;;
+		*) set_conf NIGHTLIGHT 0; echo "   nightlight off" ;;
+	esac
+}
+
+if [ -t 0 ]; then
+	choose_timezone
+	ask_nightlight
 fi
+
+# --- 7. the system clock file --------------------------------------------
+# A stock Kindle's /var/local/system/tz is a fixed offset with no transitions,
+# which is why daylight saving never works. Replace it with the chosen zone.
+TZPICK=$(get_conf TZFILE)
+[ -z "$TZPICK" ] && TZPICK=/mnt/us/timelit/tz/America/Denver
+say "setting the system timezone to ${TZPICK#/mnt/us/timelit/tz/}"
+dd if="$TZPICK" bs=1 count=4 2>/dev/null | grep -q TZif \
+	|| warn "the timezone file does not look like a TZif file; the clock will fall back to UTC"
+mntroot rw >/dev/null 2>&1 || true
+if [ -f /var/local/system/tz ] && [ ! -f /var/local/system/tz.bak-$STAMP ]; then
+	cp /var/local/system/tz /var/local/system/tz.bak-$STAMP
+fi
+cat "$TZPICK" > /var/local/system/tz
+mntroot ro >/dev/null 2>&1 || true
+
+# --- 8. summary -----------------------------------------------------------
+NL=$(get_conf NIGHTLIGHT)
+if [ "$NL" = "1" ]; then NL="on all night"; else NL="off 22:00-06:00"; fi
 
 say "done"
 echo
-echo "Next:"
-echo "  1. edit /mnt/us/timelit/clock.conf for a different timezone or brightness"
-echo "  2. reboot:  reboot"
-echo "  3. the clock takes the screen about a minute after boot"
+echo "   Timezone:   ${TZPICK#/mnt/us/timelit/tz/}"
+echo "   Local time: $(TZ=$TZPICK date)"
+echo "   Frontlight: $NL"
+echo "   Pages:      $COUNT"
 echo
+echo "Next:"
+echo "  1. reboot:  reboot"
+echo "  2. the clock takes the screen about a minute after boot"
+echo
+echo "To change anything later, edit /mnt/us/timelit/clock.conf and reboot."
 echo "To get the Kindle menu back:  start framework; start x"
