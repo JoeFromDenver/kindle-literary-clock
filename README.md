@@ -92,9 +92,16 @@ glow in a dark room. The installer asks once whether you want it on overnight;
 answer yes and it sets `NIGHTLIGHT=1`. A tap on the top strip still overrides
 either way until the next window boundary.
 
-For another timezone, copy the matching file from `/usr/share/zoneinfo` on any
-Linux machine to `/mnt/us/timelit/tz/`, and point `TZFILE` at it. The file is
-plain data, so it works on any architecture.
+The installer asks for your timezone and offers a menu: United States, Canada,
+Europe, Asia, Australia and Pacific, South America, Africa and the Middle East,
+UTC, or a zone name you type. 65 zones ship with the release, so the common ones
+need no extra files.
+
+To change it later, edit `TZFILE` in `clock.conf` and reboot, or run
+`install.sh` again and pick a different zone. For a zone that is not in the
+menu, copy the matching file from `/usr/share/zoneinfo` on any Linux machine to
+`/mnt/us/timelit/tz/`, keeping the path, and point `TZFILE` at it. The files are
+plain data, so they work on any architecture.
 
 ## Touch
 
