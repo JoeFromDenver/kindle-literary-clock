@@ -98,6 +98,26 @@ fi
 printf 'server 132.163.97.1\nserver 132.163.96.1\n' > /etc/ntp.conf
 mntroot ro >/dev/null 2>&1 || true
 
+# --- 7. nightlight --------------------------------------------------------
+# The frontlight is off between 22:00 and 06:00 by default, so the clock does
+# not glow in a dark room. Ask once, if there is a terminal to ask on.
+if [ -t 0 ]; then
+	echo
+	printf "Leave the frontlight on overnight (nightlight mode)? [y/N] "
+	read answer
+	case "$answer" in
+		y|Y|yes|YES) nl=1 ;;
+		*) nl=0 ;;
+	esac
+	if grep -q '^NIGHTLIGHT=' /mnt/us/timelit/clock.conf 2>/dev/null; then
+		sed "s/^NIGHTLIGHT=.*/NIGHTLIGHT=$nl/" /mnt/us/timelit/clock.conf > /mnt/us/timelit/clock.conf.tmp \
+			&& mv /mnt/us/timelit/clock.conf.tmp /mnt/us/timelit/clock.conf
+	else
+		echo "NIGHTLIGHT=$nl" >> /mnt/us/timelit/clock.conf
+	fi
+	say "nightlight mode: $nl"
+fi
+
 say "done"
 echo
 echo "Next:"

@@ -13,6 +13,10 @@ CONF=/mnt/us/timelit/clock.conf
 : "${FL_INTENSITY:=8}"
 : "${FL_INTENSITY_BATTERY:=0}"
 : "${START_DELAY:=0}"
+: "${TZFILE:=/mnt/us/timelit/tz/America_Denver}"
+: "${NIGHTLIGHT:=0}"
+: "${NIGHT_START:=2200}"
+: "${NIGHT_END:=0600}"
 
 PIDFILE=/mnt/us/timelit/clock.pid
 
@@ -62,10 +66,56 @@ if [ -f /mnt/us/timelit/touch.py ]; then
 	(python /mnt/us/timelit/touch.py >/dev/null 2>&1 &)
 fi
 
-# Frontlight follows power: lit on the charger, dark on battery. A clock that
-# sits on a shelf should not burn the frontlight when it is unplugged.
-light_for_power() {
-	if [ "$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)" = "1" ]; then
+# Minutes since midnight, in the configured zone. Leading zeros are stripped
+# before the arithmetic: "08" is not a number in every shell.
+minutes_now() {
+	h=$(TZ="$TZFILE" date +%H)
+	m=$(TZ="$TZFILE" date +%M)
+	h=${h#0}
+	m=${m#0}
+	[ -z "$h" ] && h=0
+	[ -z "$m" ] && m=0
+	echo $((h * 60 + m))
+}
+
+# "2200" -> 1320
+to_minutes() {
+	v=$1
+	h=${v%??}
+	m=${v#??}
+	h=${h#0}
+	m=${m#0}
+	[ -z "$h" ] && h=0
+	[ -z "$m" ] && m=0
+	echo $((h * 60 + m))
+}
+
+# True inside the night window. The window may cross midnight, which is the
+# normal case: 22:00 to 06:00.
+is_night() {
+	now=$(minutes_now)
+	start=$(to_minutes "$NIGHT_START")
+	end=$(to_minutes "$NIGHT_END")
+	if [ "$start" -gt "$end" ]; then
+		[ "$now" -ge "$start" ] || [ "$now" -lt "$end" ]
+	else
+		[ "$now" -ge "$start" ] && [ "$now" -lt "$end" ]
+	fi
+}
+
+# What the frontlight should be right now.
+#
+#   nightlight on   follow power, all night
+#   night window    off, so the clock does not glow in a dark room
+#   otherwise       lit on the charger, dark on battery
+#
+# A tap on the top strip overrides this until the next window boundary: the
+# loop only writes the property when the value it wants changes, so a manual
+# setting is left alone.
+light_wanted() {
+	if [ "$NIGHTLIGHT" != "1" ] && is_night; then
+		echo 0
+	elif [ "$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)" = "1" ]; then
 		echo "$FL_INTENSITY"
 	else
 		echo "$FL_INTENSITY_BATTERY"
@@ -75,7 +125,7 @@ light_for_power() {
 LAST=""
 LASTSYNC=/mnt/us/timelit/lastsync
 while :; do
-	WANT=$(light_for_power)
+	WANT=$(light_wanted)
 	if [ "$WANT" != "$LAST" ]; then
 		lipc-set-prop com.lab126.powerd flIntensity "$WANT" >/dev/null 2>&1
 		LAST="$WANT"
