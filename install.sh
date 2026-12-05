@@ -28,7 +28,7 @@ say "installing from $SRC"
 # --- 1. the clock ---------------------------------------------------------
 say "installing the clock"
 mkdir -p /mnt/us/timelit/tz /mnt/us/timelit/images/metadata
-for f in timelit.sh clock.sh; do
+for f in timelit.sh clock.sh touch.py; do
 	if [ -f "/mnt/us/timelit/$f" ]; then
 		cp "/mnt/us/timelit/$f" "/mnt/us/timelit/$f.bak-$STAMP"
 	fi

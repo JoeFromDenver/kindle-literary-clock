@@ -1,8 +1,11 @@
 #!/bin/sh
 # Kindle literary clock: draw the page for the current minute.
 #
-# Called once a minute by clock.sh. Works out the minute in the configured
-# timezone, picks a page for it, and draws it with eips.
+# Called once a minute by clock.sh, and on demand by touch.py:
+#
+#     timelit.sh          the normal tick
+#     timelit.sh next     the next quote for this minute
+#     timelit.sh prev     the previous quote for this minute
 #
 # Two things here are worth knowing about:
 #
@@ -13,6 +16,8 @@
 #     pages the screen looks dirty. The full update flashes the panel and
 #     clears it.
 
+MODE=$1
+
 CONF=/mnt/us/timelit/clock.conf
 [ -f "$CONF" ] && . "$CONF"
 : "${TZFILE:=/mnt/us/timelit/tz/America_Denver}"
@@ -21,6 +26,7 @@ CONF=/mnt/us/timelit/clock.conf
 IMAGES=/mnt/us/timelit/images/metadata
 COUNTER=/mnt/us/timelit/pagecount
 STATE=/mnt/us/timelit/clockisticking
+INDEX=/mnt/us/timelit/pageindex
 
 # The minute of the day, in the configured zone.
 MinuteOTheDay="$(TZ="$TZFILE" date +%H%M)"
@@ -48,6 +54,26 @@ fi
 # Rotate instead of picking at random. Every quote for a minute gets its turn,
 # and the choice needs no python, no /dev/urandom and no clock.
 idx=$(( count % lines + 1 ))
+
+# A tap steps through the quotes for the current minute. The index is kept in a
+# file so the next tap continues from where the last one left off.
+case "$MODE" in
+	next|prev)
+		idx=$(cat "$INDEX" 2>/dev/null)
+		case "$idx" in
+			''|*[!0-9]*) idx=1 ;;
+		esac
+		if [ "$MODE" = "next" ]; then
+			idx=$((idx + 1))
+		else
+			idx=$((idx - 1))
+		fi
+		if [ "$idx" -gt "$lines" ]; then idx=1; fi
+		if [ "$idx" -lt 1 ]; then idx=$lines; fi
+		;;
+esac
+echo "$idx" > "$INDEX"
+
 ThisMinuteImage=$(printf '%s\n' "$LIST" | sed -n "${idx}p")
 
 echo "$ThisMinuteImage" > "$STATE"

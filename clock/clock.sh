@@ -56,6 +56,12 @@ sleep 2
 lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
 eips -c
 
+# Touch zones. The framework is stopped, so the touchscreen is free. The PID
+# file in touch.py keeps a restart from starting a second reader.
+if [ -f /mnt/us/timelit/touch.py ]; then
+	(python /mnt/us/timelit/touch.py >/dev/null 2>&1 &)
+fi
+
 # Frontlight follows power: lit on the charger, dark on battery. A clock that
 # sits on a shelf should not burn the frontlight when it is unplugged.
 light_for_power() {

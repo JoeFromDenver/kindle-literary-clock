@@ -87,6 +87,21 @@ For another timezone, copy the matching file from `/usr/share/zoneinfo` on any
 Linux machine to `/mnt/us/timelit/tz/`, and point `TZFILE` at it. The file is
 plain data, so it works on any architecture.
 
+## Touch
+
+The touchscreen still works once the framework is stopped, so the clock uses it:
+
+| Where | What it does |
+|---|---|
+| Top strip, about the top inch | Toggle the frontlight |
+| Left third | Previous quote for this minute |
+| Right third | Next quote for this minute |
+| Middle | Nothing, so a pocket tap is harmless |
+
+A press held longer than a second is ignored, so resting a finger on the screen
+does not change anything. The zones live in `clock/touch.py`; the strip height
+is `TOP_STRIP` and the thirds are computed from the screen width.
+
 ## Getting the Kindle menu back
 
 The clock stops the Kindle's user interface so it cannot draw over the screen.
@@ -115,11 +130,12 @@ more. Run `install.sh` again to bring the clock back, or delete
 ## Making your own pages
 
 The pages are generated from a quote corpus, so you can change the quotes,
-the type, or the whole look.
+the type, or the whole look. The generator runs on your computer, not on the
+Kindle: it needs Python 3 and Pillow.
 
 ```
 cd generator
-pip install pillow
+python3 -m pip install -r requirements.txt
 python3 generate.py --out ../images
 ```
 
@@ -141,7 +157,12 @@ Options:
 of the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes. Eight of
 them fill the minutes the main corpus cannot cover (06:07, 06:18, 08:21, 10:28,
 11:46, 12:31, 13:36, 18:44); the other twelve add pages across the day. It is
-**not** loaded automatically: pass it with `--extra`.
+loaded automatically; `--extra` is for your own files.
+
+The generator prefers a quote that names an actual time over one that names a
+period, so a one-page-per-minute build is as precise as the corpus allows. Seven
+pages still use a period phrase, all of them Herbert, because no exact-time
+quote exists for those minutes.
 
 The release zip is one page per minute: 1440 pages, one for every minute of the
 day. To rebuild a complete set from the corpus:
@@ -175,6 +196,8 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
   and then loops.
 - `timelit.sh` runs once a minute: it works out the current minute, picks a page
   for that minute, and draws it with `eips`, the Kindle's framebuffer tool.
+- `touch.py` reads the touchscreen and maps taps to zones: top strip for the
+  frontlight, left and right thirds to step through the quotes for the minute.
 - Every fifth page is drawn with a full waveform update (`eips -f`), which
   flashes the panel and clears the ghosting that e-ink accumulates.
 - The timezone comes from a real tzfile on the USB partition, read through
@@ -185,6 +208,12 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 
 There is no network dependency and no live text rendering. The Kindle is just
 showing a picture, which is why it runs for years on a 2012 processor.
+
+Nothing on the Kindle needs Python. The original project shelled out to Python
+2.7 once a minute to pick a quote; this one rotates through the pages in shell,
+which saves a process launch and a few megabytes on a 256 MB device. Python 2.7
+reached end of life in January 2020, so the generator is Python 3 and runs on
+your computer, never on the Kindle.
 
 If the Kindle already runs dos1's `eventHandler`, you can also copy
 `clock/clock.sh` to `/mnt/us/scripts/startup/clock.sh`. That path lives on the
