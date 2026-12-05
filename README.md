@@ -167,15 +167,21 @@ period, so a one-page-per-minute build is as precise as the corpus allows. Seven
 pages still use a period phrase, all of them Herbert, because no exact-time
 quote exists for those minutes.
 
-The release zip is one page per minute: 1440 pages, one for every minute of the
-day. To rebuild a complete set from the corpus:
+The release zip holds every quote in the corpus: 3646 pages, so each minute has
+its own variety and the touch zones have something to step through. To rebuild
+it:
 
 ```
-python3 generate.py --extra data/herbert.csv --max-per-minute 1 --out ../images
+python3 generate.py --out ../images
 ```
 
-Without `--max-per-minute` the generator renders every quote in the corpus
-(3626 pages), which is what you want if you like the variety.
+For a lighter set, one page per minute:
+
+```
+python3 generate.py --max-per-minute 1 --out ../images
+```
+
+That is 1440 pages and about 47 MB instead of 120 MB.
 
 So a Frank Herbert clock is one command:
 

@@ -38,9 +38,9 @@ project: a clock that tells the time with a sentence from a book.
 ## The pages
 
 `docs/samples/` holds three rendered pages, and the release asset
-`kindle-clock-images.zip` holds all 1440. They are generated from the corpus
-above by `generator/generate.py`, so they carry the same CC BY-NC-SA 2.5 terms
-as the corpus.
+`kindle-clock.zip` holds all 3646. They are generated from the corpus above by
+`generator/generate.py`, so they carry the same CC BY-NC-SA 2.5 terms as the
+corpus.
 
 ## eventHandler
 
