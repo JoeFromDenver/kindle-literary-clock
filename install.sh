@@ -63,8 +63,29 @@ chmod 644 "$CONF"
 cp -R "$SRC/clock/tz/." /mnt/us/timelit/tz/
 
 # --- 2. the pages ---------------------------------------------------------
-say "installing the pages"
-cp "$SRC"/images/*.png /mnt/us/timelit/images/metadata/
+# The pages are drawn at the panel's native size, so the set has to match the
+# screen. Detect it rather than asking: eips reports the framebuffer.
+FBINFO=$(eips -i 2>/dev/null)
+# xres and yres share one line: "xres: 758    yres: 1024"
+PANEL_W=$(echo "$FBINFO" | grep 'xres:' | sed 's/.*xres:[^0-9]*\([0-9][0-9]*\).*/\1/')
+PANEL_H=$(echo "$FBINFO" | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]*\).*/\1/')
+[ -z "$PANEL_W" ] && PANEL_W=758
+[ -z "$PANEL_H" ] && PANEL_H=1024
+PANEL="${PANEL_W}x${PANEL_H}"
+say "panel is $PANEL"
+
+if [ -d "$SRC/images/$PANEL" ]; then
+	IMGDIR="$SRC/images/$PANEL"
+elif ls "$SRC"/images/*.png >/dev/null 2>&1; then
+	# An older zip kept the pages flat. Use them, but say so.
+	IMGDIR="$SRC/images"
+	warn "no $PANEL set in the zip; using the flat images/ folder"
+else
+	die "no pages for $PANEL in $SRC/images (see README, Making your own pages)"
+fi
+
+say "installing the pages from ${IMGDIR#$SRC/}"
+cp "$IMGDIR"/*.png /mnt/us/timelit/images/metadata/
 COUNT=$(ls /mnt/us/timelit/images/metadata/*.png 2>/dev/null | wc -l)
 say "$COUNT pages installed"
 
@@ -251,6 +272,7 @@ echo
 echo "   Timezone:   ${TZPICK#/mnt/us/timelit/tz/}"
 echo "   Local time: $(TZ=$TZPICK date)"
 echo "   Frontlight: $NL"
+echo "   Panel:      $PANEL"
 echo "   Pages:      $COUNT"
 echo
 echo "Next:"
