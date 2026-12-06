@@ -191,13 +191,7 @@ Plot how many quotes exist for each minute of the day and a pattern appears:
 ![How many quotes exist for each minute](docs/coverage.png)
 
 The dark stripes are :00, :15, :30 and :45. Writers name quarter hours far more
-often than odd minutes, so midnight is easy to fill and 11:47 is hard. That is
-the shape of the problem: the library is deep on the hour and thin in between,
-which is why the collection work continues, and why the Frank Herbert set exists
-at all.
-
-The map is the corpus we are building, not the set in the release. The release
-ships 3,646 pages, which covers every minute of the day.
+often than odd minutes, so midnight is easy to fill and 11:47 is hard. 
 
 ## How it works
 
