@@ -14,23 +14,30 @@ You need an old Kindle, a computer, and about an hour. No Linux experience.
 
 ## What you need
 
-- A jailbroken Kindle with SSH. Tested on a Paperwhite 1 (5.4.4) and a Kindle
-  Touch (5.3.7.3).
+- An old Kindle. Tested on a Paperwhite 1 and a Kindle Touch.
 - A computer with a USB cable.
-- The release zip for your panel: `kindle-clock-758x1024.zip` for a Paperwhite 1
+- About an hour.
+- The release zip for your screen: `kindle-clock-758x1024.zip` for a Paperwhite 1
   or 2, `kindle-clock-600x800.zip` for a Touch or Kindle 4.
+
+Step 1 is the only part that takes real work. It jailbreaks the Kindle and turns
+on SSH, which is how you get a shell on the device.
 
 ## Install
 
 ### 1. Jailbreak and enable SSH
 
 Run the [KindleModding wizard](https://kindlemodding.org/jailbreak-wizard.html)
-with your serial number and firmware. Follow the page it sends you to. That table
-changes as Amazon patches things, so it is a better source than a copy here.
+with your serial number and firmware. Both are in Settings, under Device Info,
+and the serial is also on the back of the case. The exact menu path varies by
+model, so [docs/jailbreak.md](docs/jailbreak.md) has a table for it.
 
-Then come back. [docs/jailbreak.md](docs/jailbreak.md) covers the part the wizard
-does not: getting SSH onto the device. When you are done, `ssh root@<kindle-ip>`
-gives you a prompt.
+Follow the page the wizard sends you to. That table changes as Amazon patches
+things, so it is a better source than a copy here.
+
+Then come back. The jailbreak guide covers the part the wizard does not: getting
+SSH onto the device. When you are done, `ssh root@<kindle-ip>` gives you a
+prompt.
 
 ### 2. Copy the files across
 
@@ -67,8 +74,8 @@ twice.
 reboot
 ```
 
-About a minute after boot the screen clears and the clock takes over. No book to
-open, no menu.
+About a minute after boot the screen clears and the clock takes over. The
+Kindle's own interface never appears.
 
 ## Settings
 
@@ -198,10 +205,9 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 There is no network dependency and no live text rendering. The Kindle shows a
 picture, which is why it runs for years on a 2012 processor.
 
-The clock needs no Python. The original project ran Python 2.7 once a minute to
-pick a quote. This one rotates in shell, which saves a process launch and a few
-megabytes on a 256 MB device. The touch zones are the only Python left, and only
-on models that have a touchscreen.
+The clock needs no Python. It rotates through the pages in shell, which saves a
+process launch and a few megabytes on a 256 MB device. The touch zones are the
+only Python left, and only on models that have a touchscreen.
 
 ## Troubleshooting
 
