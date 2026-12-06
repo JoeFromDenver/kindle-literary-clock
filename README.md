@@ -1,11 +1,13 @@
 # Kindle Literary Clock
 
-Put an old Kindle to use as a clock on your desk or a shelf that tells the time with a line from a book.
+Put an old Kindle to use as a clock on your desk or a shelf. It tells the time
+with a line from a book.
 
 > "It was nine twenty-one. With one minute to go, there was no sign of Herbert's
 > mother."
 
-In addition to the Kindle you'll need a computer, a USB cable, and about an hour.
+In addition to the Kindle you'll need a computer, a USB cable, and about an
+hour.
 
 ![The clock on a shelf](docs/photo.jpg)
 
@@ -159,17 +161,18 @@ Options:
 --max-per-minute 1           at most one page per minute instead of every quote
 --size 600x800               panel size; 758x1024 is the reference
 --levels 16                  grey levels per page; 16 matches the panel
---extra data/herbert.csv     add another corpus file
+--extra data/herbert.csv     add another quote file
 --limit 20                   stop after 20 pages
 ```
 
 `data/litclock_annotated.csv` is the starting library: 3626 quotes covering 1432
-of the 1440 minutes in a day. `data/herbert.csv` adds 20 Frank Herbert quotes because I'm a lifelong fan.
+of the 1440 minutes in a day. `data/herbert.csv` adds 20 Frank Herbert quotes,
+because I'm a lifelong fan.
 
 The generator prefers a quote that names a time over one that names a period.
 
-The full library contains 3646 pages of quotes. For a lighter set, you can limit yourself to one page per
-minute:
+The full library contains 3646 pages of quotes. For a lighter set, you can limit
+yourself to one page per minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
@@ -188,16 +191,20 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 
 - `/etc/init/kindle_clock.conf` starts the clock when the Kindle boots up and
   restarts it if it dies.
-- `clock.sh` waits for the USB partition and the Kindle UI, stops it, sets the frontlight, clears the screen, and loops.
+- `clock.sh` waits for the USB partition and the Kindle UI, stops it, sets the
+  frontlight, clears the screen, and loops.
 - `timelit.sh` runs once a minute. It works out the minute, picks a page, and
   draws it with `eips`.
 - `touch.py` maps taps to zones.
 - Every fifth page uses a full screen update, which flashes to clear ghosting.
-- Timezones are on the USB partition, read through `TZ=`, which let's the clock automatically adjust to daylight saving.
+- Timezones are on the USB partition, read through `TZ=`, which lets the clock
+  adjust to daylight saving on its own.
 - `install.sh` writes `/etc/ntp.conf`, and `clock.sh` runs `ntpd -q` once a day,
   so an offline Kindle can still keep the time.
 
-Displaying each quote as an image uses very little power, though I still recommend leaving it plugged in wherever you plan to put your Kindle Clock.
+Displaying each quote as an image uses very little power and needs no network,
+though I still recommend leaving it plugged in wherever you plan to put your
+clock.
 
 ## Troubleshooting
 
@@ -213,8 +220,9 @@ The quotes were crowdsourced by **The Guardian** for its literary clock art
 project, and the annotated corpus is maintained in
 [JohsEnevoldsen/literature-clock](https://github.com/JohsEnevoldsen/literature-clock).
 
-This repository adds the boot takeover, daylight-saving fix, ghosting
-refresh, page generator, and more quotes like the Frank Herbert set. See [NOTICE.md](NOTICE.md).
+This repository adds the boot takeover, daylight-saving fix, ghosting refresh,
+page generator, and more quotes like the Frank Herbert set. See
+[NOTICE.md](NOTICE.md).
 
 The code is MIT. The quote library is CC BY-NC-SA 2.5, and the quotes themselves
 belong to their authors.
