@@ -172,6 +172,10 @@ def attribution(title, author, maxw):
     fits, and only wrap the title as a last resort. A title that breaks
     mid-phrase reads as part of the author's name, which is the bug this
     replaces.
+
+    Joe chose the shrink over the wrap after seeing both: at 16px the credit
+    still looks deliberate, where a wrapped block competes with the body. Do not
+    "fix" the small type without showing him the alternative again.
     """
     sizes = list(range(ATTR_SIZE, 15, -2))
     for size in sizes:
