@@ -1,12 +1,11 @@
 # Kindle Literary Clock
 
-An old Kindle on a shelf that tells the time with a line from a book. Every
-minute it shows a different quote, and the time is inside the sentence:
+Put an old Kindle to use as a clock on your desk or a shelf that tells the time with a line from a book.
 
 > "It was nine twenty-one. With one minute to go, there was no sign of Herbert's
 > mother."
 
-You need an old Kindle, a computer, and about an hour. No Linux experience.
+In addition to the Kindle you'll need a computer, a USB cable, and about an hour.
 
 ![The clock on a shelf](docs/photo.jpg)
 
