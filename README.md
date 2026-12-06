@@ -182,6 +182,22 @@ To add your own quotes, write a file in the same format and pass it with
 HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 ```
 
+## Where the quotes come from
+
+The library began as the Guardian's crowdsourced list and has been growing since.
+Plot how many quotes exist for each minute of the day and a pattern appears:
+
+![How many quotes exist for each minute](docs/coverage.png)
+
+The dark stripes are :00, :15, :30 and :45. Writers name quarter hours far more
+often than odd minutes, so midnight is easy to fill and 11:47 is hard. That is
+the shape of the problem: the library is deep on the hour and thin in between,
+which is why the collection work continues, and why the Frank Herbert set exists
+at all.
+
+The map is the corpus we are building, not the set in the release. The release
+ships 3,646 pages, which covers every minute of the day.
+
 ## How it works
 
 - `/etc/init/kindle_clock.conf` starts the clock when the Kindle boots up and
