@@ -48,11 +48,11 @@ HTML entities and `<br/>` all removed.
 
 | | consolidated | expanded |
 |---|---:|---:|
-| rows | 5751 | 32882 |
-| unique passages | 5139 | 32270 |
+| rows | 5751 | 29220 |
+| unique passages | 5139 | 28608 |
 | minutes covered | 1440/1440 | 1440/1440 |
-| quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 9 / 326 |
-| days before a repeat at one quote a minute | 4.0 | 22.8 |
+| quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 8 / 327 |
+| days before a repeat at one quote a minute | 4.0 | 20.3 |
 
 The clock shows one quote per minute, so a day consumes 1,440 quotes. Every
 additional 1,440 rows buys exactly one more day before a repeat.
@@ -83,94 +83,94 @@ named author, and the snippet is not front matter, a running head or a page numb
 > — *The Works of Rudyard Kipling: One Volume Edition*, Rudyard Kipling  
 > `00:00`
 
-> They knew that, as regarded the Russian force, the odds against them were about twenty-four to one, and they also knew that Olga and her lieutenants would lose no time in increasing their navy to the utmost extent in their power in preparation for the war of extermination that was now inevitable.  
-> — *Olga Romanoff*, George Chetwynd Griffith  
-> `00:36`
+> What happened next day has passed into the history of the turf, but the thing that wasn’t put into the papers was the fact that I was in on Early Rose with one hundred and ninety plunks at twenty-five to one.  
+> — *The Picaroons*, Gelett Burgess  
+> `00:35`
 
-> The next day Thea hurried through her luncheon at a German bakery and got back to the studio at ten minutes past one.  
-> — *The Song of the Lark*, Willa Cather  
-> `01:10`
+> "It was precisely thirteen minutes past one on the twenty-fourth of January when I drew my last breath."  
+> — *Atlantis*, Gerhart Hauptmann  
+> `01:13`
 
-> For a few minutes there was a furious and indiscriminate mingling of bear, dogs, and man, then of a sudden the young Indian was seized from behind, dragged backward, and flung to the ground by one of two men clad in the green dress of foresters, who had just arrived on the scene.  
-> — *The Belt of Seven Totems: A Story of Massasoit*, Kirk Munroe  
-> `01:59`
+> The Saturday was the day of the great shooting and at two o'clock the ladies went out to lunch with the gentlemen by the side of the wood.  
+> — *The American Senator*, Anthony Trollope  
+> `02:00`
 
-> Lou reads the digital alarm clock. — Not at 2:37. — Tomorrow.  
-> — *Purple America : a novel*, Rick Moody  
-> `02:37`
+> At 2:44 a.m. the night Grace was born, someone accessed her chart from the nurses'station.  
+> — *Blood Type on the Baby Card*, Michael Harrington  
+> `02:44`
 
-> At 3:16 a.m. on November 8th, Gulliver takes the tenth call, but the caller isn’t interested in the chicken dinner Gulliver is giving away.  
-> — *The Tenth Caller*, Michael Bronte  
-> `03:16`
+> At 3:25 a.m., more movement, then nothing until around 5:16 when two joggers went for their morning run.  
+> — *Harlequin Love Inspired Suspense April 2019 - Box Set 1 of 2*, Lynette Eason  
+> `03:25`
 
-> By four o'clock we were riding toward the slopes of Buckskin, now only a few miles away, standing up higher and darker.  
-> — *The Last of the Plainsmen*, Zane Grey  
+> Towards four o'clock--an hour after he had been sent for--Ayrton arrived at Granite House.  
+> — *The secret of the island*, Jules Verne  
 > `04:00`
 
-> At Reig Bs Hayley’s cell phone vibrated at 4:32 Sunday morning and it wasn’t good news.  
-> — *Just desserts*, Barbara Bretton  
-> `04:32`
+> His last appointment was at a quarter to five, then he would be free, and he said to himself that he would take a cab and drive down to Victoria Street.  
+> — *Flames*, Robert Hichens  
+> `04:45`
 
-> That afternoon as Miss Kalski was leaving the office at 5:15, on her way down the corridor she heard a typewriter clicking away in the empty, echoing editorial offices.  
-> — *A Collection of Stories, Reviews and Essays*, Willa Cather  
-> `05:15`
+> Near the entrance to the Haifa Carmelit subway, at 5:27 on a Friday morning in late June.  
+> — *The pale of settlement : stories*, Margot Singer  
+> `05:27`
 
-> Two to six players compete to grab powerful groups and increase their wealth and power.  
-> — *Principia Discordia: Or How I Found Goddess and What I Did to Her When I Found Her*, Malaclypse (the Younger.)  
-> `05:58`
+> Six o’clock, and at two minutes past six the train would pass.  
+> — *Short story classics (Foreign), Vol. 1, Russian*, William Patten  
+> `06:02`
 
-> In order to catch the Liverpool steamer at Douglas it was necessary to leave Port Erin at half-past six in the morning.  
-> — *Anna of the Five Towns*, Arnold Bennett  
-> `06:30`
+> At a quarter to seven he had risen, bowed to Miss Braithwaite, said good-night, and disappeared toward his bedroom and his waiting valet.  
+> — *Long Live the King!*, Mary Roberts Rinehart  
+> `06:45`
 
-> It was about a quarter-past seven; the sailors resumed the business of washing down; the decks sparkled as the brine flashed along the planks, and the boatswain stimulated this sweetening process by the inspiriting language of the land of the slush-lamp.  
-> — *The Mate of the Good Ship York; Or, The Ship's Adventure*, William Clark Russell  
-> `07:15`
+> “Captain Rowland wishes you to report at his headquarters at half past seven o’clock, Madame.”  
+> — *Grace Harlowe with the American Army on the Rhine*, Josephine, - Chase  
+> `07:30`
 
-> At five minutes to eight he presented himself at the railroad station, without his hat and shoes and minus the parcel in which all his purchases were wrapped.  
-> — *Round the World in Eighty Days*, Jules Verne  
-> `07:55`
+> He entered the hall just after eight o'clock and announced himself with a loud, "Hullo, everybody!" and thumped the butt of his rifle on the floor.  
+> — *If Winter Comes*, A. S. M. (Arthur Stuart-Menteth) Hutchinson  
+> `08:00`
 
-> But the day, as we say, has passed away, and it is about half-past eight o’clock in the evening, and quite dark, for the moon did not rise for an hour afterwards, when Mr. Lake might have been seen making his way towards Saint James’s Park.  
-> — *Varney the vampyre; or, the feast of blood*, Thomas Peckett Prest  
-> `08:30`
+> Miss Williams sorted the mimeographed sheets into piles and at exactly 8:45 o'clock she rapped briskly on the desk with a ruler.  
+> — *Janet Hardy in Hollywood*, Ruthe S Wheeler  
+> `08:45`
 
-> At last, at ten minutes past nine, the telegraph man appeared, as impassive as ever.  
-> — *The Clique of Gold*, Emile Gaboriau  
-> `09:10`
+> At 9.22 Dr Myers observed Madame B. coming half way out of the garden gate, and again retreating.  
+> — *Occultism and Common-Sense*, Beckles Willson  
+> `09:22`
 
-> The ladies only reached the small drawing-room at ten minutes to ten.  
-> — *Miss or Mrs.?*, Wilkie Collins  
-> `09:50`
+> “Second act, ladies and gentlemen!” cried Packer, at precisely ten o'clock the next morning.  
+> — *Harlequin and Columbine*, Booth Tarkington  
+> `10:00`
 
-> Heedless of my influenza, I rushed at once to the lower regions of the inn, saw the waiter into whose hands I had confided my packet at half-past ten o'clock yesterday morning, and asked what messenger had been charged with it.  
-> — *Birds of Prey*, M. E. (Mary Elizabeth) Braddon  
-> `10:30`
+> Suffice it to say that at a quarter to eleven o’clock the curtain fell, and the audience rose and made their way out of the theatre.  
+> — *Strive and Succeed; or, The Progress of Walter Conrad*, Horatio, Jr Alger  
+> `10:45`
 
-> All passed off well and quietly; the out-college men were gone, the lights were out, and the butler had locked the hall door by a quarter past eleven, and the Dean returned in peace to his own rooms.  
-> — *Tom Brown at Oxford*, Thomas Hughes  
-> `11:15`
+> At ten o’clock (six bells) of the forenoon watch most of the watch below turned in for a nap, and at half past eleven we answered the call to dinner.  
+> — *From Sea to Sea; Or, Clint Webb's Cruise on the Windjammer*, W. Bert (Walter Bertram) Foster  
+> `11:30`
 
-> On the next day, the 1st of August, eighty miles farther, Michael Strogoff arrived at midday at the town of Spaskoe, and at two o’clock he halted at Pokrowskoe.  
-> — *Michael Strogoff; Or, The Courier of the Czar*, Jules Verne  
-> `12:00`
+> He is usually at Hamilton Hall until one o'clock in the afternoon, then he goes home.  
+> — *Marjorie Dean, College Sophomore*, Josephine, - Chase  
+> `13:00`
 
-> On Saturday at 14:30 Lucy replied: Yes, ‘existential dread’.  
-> — *Welcome to the working week*, Paul Vlitos  
-> `14:30`
+> The interview took place at three o'clock in the afternoon, the doctors having left their patient, and the perplexed Zaniloff being again at the prison.  
+> — *Aladdin of London; Or, Lodestar*, Max Pemberton  
+> `15:00`
 
-> At the Rock Springs-Sweetwater County Airport at 4:20 p.M., Central Time.  
-> — *Psychopath*, Keith R Ablow  
-> `16:20`
+> “Flight 453 is scheduled to depart for Atlanta at 4:40 PM tomorrow.”  
+> — *Every Thursday*, Patricia E Canterbury  
+> `16:40`
 
-> At 6:01 p.m. they named their new son Galileo Mason Pruitt in honor of the great seventeenth-century astronomer Galileo Galilei.  
-> — *The Endlight Event*, John P. Cater  
-> `18:01`
+> Ana had returned from the day’s beach excursion at 6:25 pM.  
+> — *The widower's wife : a thriller*, Cate Holahan  
+> `18:25`
 
-> ALBION Posted by user JERRY on December 20 at 8:09 p.m.  
-> — *Second impact*, David Klass  
-> `20:09`
+> At half-past eight in the evening of May 6th I had just finished my seventh miserable dinner.  
+> — *Noughts and Crosses: Stories, Studies and Sketches*, Arthur Quiller-Couch  
+> `20:30`
 
-> Chapter 15 The enemy of my enemy At 22.23 hours Hong Kong standard time We had crashed outside the blast radius, at Harbour City plaza.  
-> — *The Millennium Wars Alien Incursion*, Aaron J. Wallace  
-> `22:23`
+> Scott Wylie, Vho said the jet went down at 10:24 P.M., and he was alerted at home.  
+> — *Graveyard shift*, Kelly Lange  
+> `22:24`

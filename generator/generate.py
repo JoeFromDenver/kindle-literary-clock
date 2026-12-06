@@ -108,17 +108,31 @@ def is_generic_phrase(phrase):
     return any(w in p for w in PERIOD_WORDS)
 
 
+def find_phrase(text, phrase):
+    """Locate the time phrase in the quote, tolerating punctuation drift.
+
+    The corpus phrase and the quote can disagree on spacing, hyphens or
+    trailing punctuation ("10:33 p.m." against "10:33pm"). An exact find
+    misses those and the page renders with no bold at all.
+    """
+    if not phrase:
+        return None
+    i = text.lower().find(phrase.lower())
+    if i >= 0:
+        return (i, i + len(phrase))
+    words = [re.escape(w) for w in phrase.split() if w]
+    if not words:
+        return None
+    m = re.compile(r"\W*".join(words), re.I).search(text)
+    return m.span() if m else None
+
+
 def tokenize(quote, phrase):
     """Split into (word, bold) tokens, bolding the first occurrence of phrase."""
     text = clean(quote)
-    bold_span = None
-    if phrase:
-        idx = text.lower().find(phrase.lower())
-        if idx >= 0:
-            bold_span = (idx, idx + len(phrase))
+    bold_span = find_phrase(text, phrase)
 
     tokens = []
-    pos = 0
     for m in re.finditer(r"\S+|\n", text):
         word = m.group(0)
         start, end = m.span()
@@ -127,14 +141,32 @@ def tokenize(quote, phrase):
             continue
         bold = bool(bold_span and start < bold_span[1] and end > bold_span[0])
         tokens.append((word, bold))
-        pos = end
     return tokens
 
 
 def wrap(tokens, font_r, font_b, max_width):
-    """Greedy wrap. Returns list of lines, each a list of (word, bold, width)."""
+    """Greedy wrap. Returns list of lines, each a list of (word, bold, width).
+
+    A word wider than the column is broken at character level rather than
+    allowed to run past the margin.
+    """
     space_r = font_r.getlength(" ")
     space_b = font_b.getlength(" ")
+
+    def pieces(word, bold):
+        """Split an over-wide word into chunks that fit."""
+        f = font_b if bold else font_r
+        out, chunk = [], ""
+        for ch in word:
+            if chunk and f.getlength(chunk + ch) > max_width:
+                out.append((chunk, bold, f.getlength(chunk)))
+                chunk = ch
+            else:
+                chunk += ch
+        if chunk:
+            out.append((chunk, bold, f.getlength(chunk)))
+        return out
+
     lines, cur, cur_w = [], [], 0.0
     for word, bold in tokens:
         if word == "\n":
@@ -144,6 +176,13 @@ def wrap(tokens, font_r, font_b, max_width):
         f = font_b if bold else font_r
         w = f.getlength(word)
         sp = space_b if bold else space_r
+        if w > max_width:
+            if cur:
+                lines.append(cur)
+                cur, cur_w = [], 0.0
+            for chunk in pieces(word, bold):
+                lines.append([chunk])
+            continue
         add = w if not cur else sp + w
         if cur and cur_w + add > max_width:
             lines.append(cur)
@@ -164,22 +203,90 @@ def layout(quote, phrase, size):
     return font_r, font_b, lines
 
 
+def fit_attribution(text, max_width, max_lines=3):
+    """Wrap the attribution to the column, shrinking the font if it must.
+
+    A long title used to be split once at the title/author boundary and then
+    allowed to run past the left margin. This wraps properly and steps the
+    size down until the block fits in at most `max_lines` lines.
+    """
+    size = ATTR_SIZE
+    lines = []
+    while size >= 18:
+        font = load_font(FONT_ITALIC, size, 400)
+        words = text.split()
+        lines, cur = [], ""
+        for w in words:
+            trial = (cur + " " + w).strip()
+            if not cur or font.getlength(trial) <= max_width:
+                cur = trial
+            else:
+                lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        widest = max((font.getlength(l) for l in lines), default=0)
+        if len(lines) <= max_lines and widest <= max_width:
+            return font, lines
+        size -= 2
+    return load_font(FONT_ITALIC, 18, 400), lines
+
+
+def fit_body(quote, phrase, floor=26, bottom=None):
+    """Largest size at which the quote fits above the attribution.
+
+    If even the floor overflows, the quote is trimmed at a sentence boundary
+    so the page never runs into the attribution.
+    """
+    limit = BOTTOM_LIMIT if bottom is None else bottom
+    text = quote
+    while True:
+        size = BODY_SIZE
+        while size >= floor:
+            font_r, font_b, lines = layout(text, phrase, size)
+            lh = int(size * LINE_HEIGHT / BODY_SIZE)
+            # leave room for descenders below the last baseline
+            if MARGIN + len(lines) * lh <= limit - 10:
+                return font_r, font_b, lines, lh, text
+            size -= 3
+        # still too tall: drop the last sentence and try again
+        cut = max(text.rfind(". "), text.rfind("! "), text.rfind("? "))
+        if cut > 60:
+            text = text[:cut + 1].rstrip()
+            continue
+        # single long sentence: cut at a word boundary and mark the elision
+        words = text.split()
+        while len(words) > 8:
+            words.pop()
+            trial = " ".join(words).rstrip(",;:") + "\u2026"
+            font_r, font_b, lines = layout(trial, phrase, floor)
+            lh = int(floor * LINE_HEIGHT / BODY_SIZE)
+            if MARGIN + len(lines) * lh <= limit - 10:
+                return font_r, font_b, lines, lh, trial
+        font_r, font_b, lines = layout(text, phrase, floor)
+        return font_r, font_b, lines, int(floor * LINE_HEIGHT / BODY_SIZE), text
+
+
 def render(quote, phrase, title, author, out_path):
-    size = BODY_SIZE
-    while size >= 34:
-        font_r, font_b, lines = layout(quote, phrase, size)
-        lh = int(size * LINE_HEIGHT / BODY_SIZE)
-        if MARGIN + len(lines) * lh <= BOTTOM_LIMIT:
-            break
-        size -= 3
-    else:
-        font_r, font_b, lines = layout(quote, phrase, 34)
-        lh = int(34 * LINE_HEIGHT / BODY_SIZE)
+    # Lay the attribution out first: the body is centred in what is left, so a
+    # three-line attribution does not leave the quote looking top-heavy.
+    maxw = W - 2 * MARGIN
+    one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
+    af, alines = fit_attribution(one, maxw)
+    attr_lh = int(af.size * 1.25)
+    attr_top = ATTR_BOTTOM - len(alines) * attr_lh
+
+    body_bottom = min(BOTTOM_LIMIT, attr_top - 22)
+    font_r, font_b, lines, lh, _text = fit_body(quote, phrase, bottom=body_bottom)
 
     img = Image.new("L", (W, H), 255)
     d = ImageDraw.Draw(img)
 
-    y = MARGIN
+    # Centre the block in the column. A short quote pinned to the top leaves a
+    # void below it; centred, the white space reads as deliberate.
+    block = len(lines) * lh
+    avail = body_bottom - MARGIN
+    y = MARGIN + max(0, (avail - block) // 2)
     for line in lines:
         x = MARGIN
         for i, (word, bold, w) in enumerate(line):
@@ -191,22 +298,12 @@ def render(quote, phrase, title, author, out_path):
                 x += (font_b if bold else font_r).getlength(" ")
         y += lh
 
-    # attribution, right aligned, pinned to the bottom.
-    # Keep the author together: break after the title, never inside the name.
-    af = load_font(FONT_ITALIC, ATTR_SIZE, 400)
-    maxw = W - 2 * MARGIN
-    one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
-    if af.getlength(one) <= maxw:
-        alines = [one]
-    elif title:
-        alines = ["\u2014%s," % title, author]
-    else:
-        alines = ["\u2014%s" % author]
-    ay = ATTR_BOTTOM - len(alines) * int(ATTR_SIZE * 1.25)
+    ay = attr_top
     for line in alines:
         lw = af.getlength(line)
-        d.text((W - MARGIN - lw, ay), line, font=af, fill=ATTR_COLOR)
-        ay += int(ATTR_SIZE * 1.25)
+        # never let a long title push the line past the left margin
+        d.text((max(MARGIN, W - MARGIN - lw), ay), line, font=af, fill=ATTR_COLOR)
+        ay += attr_lh
 
     # The panel has 16 grey levels, so quantising to 16 loses nothing on the
     # device and cuts the file by about a third.

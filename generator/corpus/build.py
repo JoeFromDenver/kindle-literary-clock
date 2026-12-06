@@ -308,11 +308,12 @@ def main():
     final.sort(key=lambda r: (order[r["source"]], r["time"]))
 
     out = os.path.join(ROOT, "litclock_merged.csv")
-    with open(out, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, delimiter="|", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
+    # written by hand: csv.writer with QUOTE_NONE still tries to escape quote
+    # characters, and the reader on the other side is a plain split
+    with open(out, "w", encoding="utf-8") as f:
         for r in final:
-            w.writerow([r["time"], r["timestring"], r["quote"],
-                        r["title"], r["author"], r["flag"]])
+            f.write("|".join([r["time"], r["timestring"], r["quote"],
+                              r["title"], r["author"], r["flag"]]) + "\n")
     print("wrote %s: %d rows" % (out, len(final)), file=sys.stderr)
 
     # ---- report

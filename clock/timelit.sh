@@ -27,9 +27,14 @@ IMAGES=/mnt/us/timelit/images/metadata
 COUNTER=/mnt/us/timelit/pagecount
 STATE=/mnt/us/timelit/clockisticking
 INDEX=/mnt/us/timelit/pageindex
+LASTMINS=/mnt/us/timelit/lastminute
 
 # The minute of the day, in the configured zone.
 MinuteOTheDay="$(TZ="$TZFILE" date +%H%M)"
+
+# The minute the panel is currently showing. A change means the whole page is
+# different, which needs a full refresh rather than a partial one.
+lastmin=$(cat "$LASTMINS" 2>/dev/null)
 
 # One count per drawn page. It drives both the rotation through the quotes for
 # a minute and the periodic full refresh.
@@ -84,11 +89,15 @@ ThisMinuteImage=$(printf '%s\n' "$LIST" | sed -n "${idx}p")
 
 echo "$ThisMinuteImage" > "$STATE"
 
-if [ $((count % REFRESH_EVERY)) -eq 0 ]; then
-	# Full waveform: the panel flashes and the ghosting is gone.
+if [ $((count % REFRESH_EVERY)) -eq 0 ] || [ "$lastmin" != "$MinuteOTheDay" ]; then
+	# Full waveform: the panel flashes and the ghosting is gone. A new minute
+	# is a completely different page, so a partial update would leave the
+	# previous quote showing through it.
 	eips -g "$ThisMinuteImage" -f
 else
-	# Partial update: clear to white, then draw. No flash.
+	# Partial update: clear to white, then draw. No flash. Only used when
+	# stepping through several quotes for the same minute.
 	eips -c
 	eips -g "$ThisMinuteImage"
 fi
+echo "$MinuteOTheDay" > "$LASTMINS"

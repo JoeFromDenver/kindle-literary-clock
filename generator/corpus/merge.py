@@ -126,6 +126,39 @@ KNOWN_HYPHENS = re.compile(
     r"well-known|ill-tempered|self-|mid-|re-|un-|in-|out-|over-|under-)", re.I)
 
 
+RE_DOUBLED = re.compile(r"\b(\w+)\s+\1\b", re.I)
+RE_CAPS_RUN = re.compile(r"\b[A-Z]{3,}(?:\s+[A-Z]{3,}){2,}\b")
+RE_STRAY = re.compile(r"(?:\b\w\b\s*){4,}")
+RE_OCR_HYPHEN = re.compile(r"\b[a-z]{2,}-[a-z]{2,}\b")
+KNOWN_HYPHENS = re.compile(
+    r"\b(?:half-past|quarter-past|twenty-|thirty-|forty-|fifty-|to-day|to-night|"
+    r"to-morrow|good-bye|good-night|any-thing|every-thing|some-thing|no-thing|"
+    r"some-body|any-body|every-body|no-body|my-self|your-self|him-self|her-self|"
+    r"it-self|our-selves|them-selves|can-not|do-not|did-not|was-not|were-not|"
+    r"is-not|are-not|will-not|would-not|could-not|should-not|shall-not|"
+    r"may-not|might-not|has-not|have-not|had-not|does-not|grand-mother|"
+    r"grand-father|step-mother|step-father|well-known|ill-tempered|self-|mid-)", re.I)
+
+
+def text_ok(q):
+    """Reject prose that will read badly on a clock face."""
+    if len(q) > 330 or len(q) < 55:
+        return False
+    if not re.match(r'^["\u201c\u2018(\[]?[A-Z0-9]', q):
+        return False
+    if not re.search(r'[.!?\u201d"]$', q):
+        return False
+    if (q.count('"') + q.count("\u201c") + q.count("\u201d")) % 2:
+        return False
+    if RE_DOUBLED.search(q) or RE_CAPS_RUN.search(q) or RE_STRAY.search(q):
+        return False
+    if RE_OCR_HYPHEN.search(q) and not KNOWN_HYPHENS.search(q):
+        return False
+    if len(re.findall(r"\d", q)) > 6:
+        return False
+    return True
+
+
 def score(row):
     """Higher is better. Rewards clean, self-contained, mid-length prose."""
     q = row["quote"]
@@ -166,12 +199,58 @@ def score(row):
 
 # ---------------------------------------------------------------------- main
 
+def repair_phrase(row):
+    """Make the timestring the text actually present in the quote.
+
+    The clock bolds the phrase inside the quote. A canonical phrase that the
+    author never wrote ("10:33 p.m." against "ten thirty-three last night")
+    renders with no highlight at all. If the assigned minute is not in the
+    quote either, the row is re-filed under the first time it does name.
+    Returns None when the quote names no time at all.
+    """
+    q = row["quote"]
+    ph = (row.get("timestring") or "").strip()
+    if ph and ph.lower() in q.lower():
+        return row
+    hits = timeparse.parse_times(q)
+    for minute, found in hits:
+        if "%02d:%02d" % divmod(minute, 60) == row["time"]:
+            row["timestring"] = WS_RE.sub(" ", found).strip()
+            return row
+    if hits:
+        minute, found = hits[0]
+        row["time"] = "%02d:%02d" % divmod(minute, 60)
+        row["timestring"] = WS_RE.sub(" ", found).strip()
+        return row
+    return None
+
+
+def repair_quotes(row):
+    """Collapse doubled quote marks left by CSV escaping: ""word"" -> "word"."""
+    q = row["quote"]
+    if '""' in q:
+        row["quote"] = re.sub(r'"{2,}', '"', q)
+    return row
+
+
 def load_corpus():
+    """Read the pipe file one line at a time.
+
+    csv.reader treats a quote inside a field as an opening quote and swallows
+    the following rows, which is how the doubled quotes survived. The format
+    has no embedded newlines, so a plain split is both safe and lossless.
+    """
     rows = []
-    with open(MERGED, encoding="utf-8", newline="") as f:
-        for r in csv.reader(f, delimiter="|"):
+    with open(MERGED, encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n").rstrip("\r")
+            if not line.strip():
+                continue
+            r = line.split("|")
             if len(r) < 6:
                 continue
+            if len(r) > 6:
+                r = r[:2] + ["|".join(r[2:-3])] + r[-3:]
             rows.append({"time": r[0], "timestring": r[1], "quote": r[2],
                          "title": r[3], "author": r[4], "flag": r[5],
                          "src": "corpus"})
@@ -198,7 +277,21 @@ def load_jsonl(path, src):
 
 def main():
     corpus = load_corpus()
-    print("corpus rows: %d" % len(corpus), file=sys.stderr)
+    repaired = []
+    refiled = dropped_notime = 0
+    for r in corpus:
+        repair_quotes(r)
+        before = r["time"]
+        out = repair_phrase(r)
+        if out is None:
+            dropped_notime += 1
+            continue
+        if out["time"] != before:
+            refiled += 1
+        repaired.append(out)
+    corpus = repaired
+    print("corpus rows: %d (re-filed %d, dropped %d with no time in the text)"
+          % (len(corpus), refiled, dropped_notime), file=sys.stderr)
 
     cands = []
     shards = sorted(glob.glob(os.path.join(HERE, "gut", "cand_s*.jsonl")))
@@ -237,7 +330,7 @@ def main():
             dropped_bad += 1
             continue
         k = norm(q)
-        if len(k) < 40:
+        if len(k) < 40 or not text_ok(q):
             dropped_bad += 1
             continue
         # "from four to five in the afternoon" is a range, not a clock reading
@@ -263,6 +356,11 @@ def main():
             if "%02d:%02d" % divmod(minute, 60) == tm:
                 phrase = WS_RE.sub(" ", ph).strip()
                 break
+        # a harvested row whose assigned minute is not actually in the text
+        # would render with no highlight at all
+        if not phrase:
+            dropped_bad += 1
+            continue
         # the prose has to frame the time as a clock reading
         if phrase:
             pos = q.lower().find(phrase.lower())
@@ -292,23 +390,18 @@ def main():
     capped.sort(key=lambda r: (r["time"], -r["score"]))
     print("after per-minute cap of %d: %d" % (PER_MINUTE_CAP, len(capped)), file=sys.stderr)
 
-    with open(OUT, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, delimiter="|", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
-        for r in corpus:
-            w.writerow([r["time"], r["timestring"], r["quote"],
-                        r["title"], r["author"], r["flag"]])
-        for r in capped:
-            w.writerow([r["time"], r["timestring"], r["quote"],
-                        r["title"], r["author"], r["flag"]])
+    with open(OUT, "w", encoding="utf-8") as f:
+        for r in corpus + capped:
+            f.write("|".join([r["time"], r["timestring"], r["quote"],
+                              r["title"], r["author"], r["flag"]]) + "\n")
     print("wrote %s: %d rows" % (OUT, len(corpus) + len(capped)), file=sys.stderr)
 
     # the additions on their own, so they can be reviewed apart from the base
     new_path = os.path.join(HERE, "litclock_new.csv")
-    with open(new_path, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, delimiter="|", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
+    with open(new_path, "w", encoding="utf-8") as f:
         for r in capped:
-            w.writerow([r["time"], r["timestring"], r["quote"],
-                        r["title"], r["author"], r["flag"]])
+            f.write("|".join([r["time"], r["timestring"], r["quote"],
+                              r["title"], r["author"], r["flag"]]) + "\n")
     print("wrote %s: %d rows" % (new_path, len(capped)), file=sys.stderr)
 
     # ---- report
