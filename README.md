@@ -16,8 +16,6 @@ hour.
 ## What you need
 
 - An old Kindle. Tested on a Paperwhite 1 and a Kindle Touch.
-- A computer with a USB cable.
-- About an hour.
 - The release zip for your screen: `kindle-clock-758x1024.zip` for a Paperwhite 1
   or 2, `kindle-clock-600x800.zip` for a Touch or Kindle 4.
 
@@ -94,8 +92,7 @@ Edit `/mnt/us/timelit/clock.conf` over SSH, then reboot.
 | `START_DELAY` | `0` | Seconds to wait before taking the screen at boot. |
 
 The frontlight is off between 22:00 and 06:00, so the clock does not glow in a
-dark room. The installer asks once whether you want it on overnight. A tap on the
-top strip overrides either way until the next window.
+dark room. A tap on the top strip overrides that until the next window.
 
 The installer also asks for your timezone: a menu of regions and cities, 65 zones
 in total. To change it later, edit `TZFILE` and reboot, or run `install.sh` again.
@@ -139,7 +136,7 @@ stay in `/mnt/us/timelit`. Delete that folder to remove everything.
 
 ## Making your own pages
 
-The pages come from a shared corpus and our own additions. You can change the
+The pages come from a shared library and our own additions. You can change the
 quotes, the type, or the whole look. The generator runs on your computer and
 needs Python 3 and Pillow.
 
@@ -159,8 +156,8 @@ Options:
 --only 09:59                 render a single minute
 --missing ../images          only fill minutes that have no page yet
 --max-per-minute 1           at most one page per minute instead of every quote
---size 600x800               panel size; 758x1024 is the reference
---levels 16                  grey levels per page; 16 matches the panel
+--size 600x800               screen size; 758x1024 is the reference
+--levels 16                  grey levels per page; 16 matches the screen
 --extra data/herbert.csv     add another quote file
 --limit 20                   stop after 20 pages
 ```

@@ -15,6 +15,11 @@ Enter the first eight characters of your serial number and your firmware
 version. It names the jailbreak for your device and links its own page. Follow
 that page exactly, then come back here when you have a shell.
 
+One thing the wizard's page does not always say: restart the Kindle after the
+jailbreak, before you copy anything else. The developer key only becomes active
+on the next boot. Copy a package before that restart and the updater swallows it
+and leaves **Update Your Kindle** greyed out.
+
 You need two things from the device first:
 
 | What | Where |
