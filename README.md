@@ -57,7 +57,9 @@ ssh root@<kindle-ip>
 sh /mnt/us/kindle-clock/install.sh
 ```
 
-It prints what it does and backs up anything it replaces.
+It prints what it does and backs up anything it replaces. It asks two questions:
+your timezone, and whether you want the frontlight on overnight. Safe to run
+twice.
 
 ### 4. Reboot
 
@@ -65,7 +67,8 @@ It prints what it does and backs up anything it replaces.
 reboot
 ```
 
-About a minute after boot the screen clears and the clock takes over.
+About a minute after boot the screen clears and the clock takes over. No book to
+open, no menu.
 
 ## Settings
 
@@ -104,7 +107,7 @@ If your Kindle has one, there are a few controls.
 | Middle | Nothing, so a pocket tap is harmless |
 
 A press longer than a second is ignored, so a resting finger changes nothing. The
-zones are in `clock/touch.py`.
+frontlight row only applies to a Paperwhite. The zones are in `clock/touch.py`.
 
 ## Getting the Kindle menu back
 
@@ -128,8 +131,9 @@ stay in `/mnt/us/timelit`. Delete that folder to remove everything.
 
 ## Making your own pages
 
-The pages come from a our research and the referenced work of others. You can change the quotes, the type, or the
-whole look. The generator runs on your computer and needs Python 3 and Pillow.
+The pages come from a shared corpus and our own additions. You can change the
+quotes, the type, or the whole look. The generator runs on your computer and
+needs Python 3 and Pillow.
 
 ```
 cd generator
@@ -153,12 +157,14 @@ Options:
 --limit 20                   stop after 20 pages
 ```
 
-`data/litclock_annotated.csv` is the starting library: 3626 quotes covering 1432 of
-the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes. 
+`data/litclock_annotated.csv` is the starting library: 3626 quotes covering 1432
+of the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes, which fills
+the minutes the first file cannot.
 
 The generator prefers a quote that names a time over one that names a period.
 
-For a lighter set, one page per minute:
+The release holds every quote, 3646 pages. For a lighter set, one page per
+minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
@@ -175,7 +181,8 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 
 ## How it works
 
-- `/etc/init/kindle_clock.conf` starts the clock when the Kindle boots up and restarts it if it dies.
+- `/etc/init/kindle_clock.conf` starts the clock when the Kindle boots up and
+  restarts it if it dies.
 - `clock.sh` waits for the USB partition and the framework, stops the framework
   and X, sets the frontlight, clears the screen, and loops.
 - `timelit.sh` runs once a minute. It works out the minute, picks a page, and
@@ -191,9 +198,10 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 There is no network dependency and no live text rendering. The Kindle shows a
 picture, which is why it runs for years on a 2012 processor.
 
-Nothing on the Kindle needs Python. The original project ran Python 2.7 once a
-minute to pick a quote. This one rotates in shell, which saves a process launch
-and a few megabytes on a 256 MB device.
+The clock needs no Python. The original project ran Python 2.7 once a minute to
+pick a quote. This one rotates in shell, which saves a process launch and a few
+megabytes on a 256 MB device. The touch zones are the only Python left, and only
+on models that have a touchscreen.
 
 ## Troubleshooting
 
