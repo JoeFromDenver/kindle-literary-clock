@@ -19,25 +19,28 @@ an old Kindle, a computer, and about an hour.
   [docs/jailbreak.md](docs/jailbreak.md).
 - **SSH access** to the Kindle over Wi-Fi. The jailbreak guide covers it.
 - A **computer** with a USB cable, to copy files across.
-- The **release zip**, `kindle-clock.zip`, from the Releases page. It is about
-  110 MB and holds the scripts and the pages for a 758x1024 panel, which is the
-  Paperwhite 1 and 2. Other panels need their own set; see
-  [docs/models.md](docs/models.md).
+- The **release zip for your panel**, from the Releases page:
+  `kindle-clock-758x1024.zip` for a Paperwhite 1 or 2, or
+  `kindle-clock-600x800.zip` for a Kindle Touch or Kindle 4. The installer reads
+  the panel and uses the matching set, so you only need the one.
 
 ## Install
 
 ### 1. Jailbreak and enable SSH
 
-Follow [docs/jailbreak.md](docs/jailbreak.md). It has direct download links for
-the two packages, the exact file names, and the config edit that turns SSH on.
-No KUAL, no MRPI. When you are done you can run `ssh root@<kindle-ip>` from a
-terminal and get a prompt. The root password depends on the model and the
-firmware; the guide covers the three cases.
+Run the [KindleModding jailbreak wizard](https://kindlemodding.org/jailbreak-wizard.html)
+with your serial number and firmware, and follow the page it sends you to. That
+table is maintained by the community and changes as Amazon patches things, so it
+is a better source than a copy in here.
+
+Then come back: [docs/jailbreak.md](docs/jailbreak.md) covers the part the wizard
+does not, which is getting SSH onto the device. When you are done you can run
+`ssh root@<kindle-ip>` and get a prompt.
 
 ### 2. Copy the files across
 
-Download `kindle-clock.zip` from the Releases page and unzip it. You get one
-folder called `kindle-clock`.
+Download the zip for your panel and unzip it. You get one folder called
+`kindle-clock`.
 
 Plug the Kindle into your computer with the USB cable. It mounts as a drive
 called `Kindle`. Copy the whole `kindle-clock` folder onto that drive, next to

@@ -81,7 +81,7 @@ elif ls "$SRC"/images/*.png >/dev/null 2>&1; then
 	IMGDIR="$SRC/images"
 	warn "no $PANEL set in the zip; using the flat images/ folder"
 else
-	die "no pages for $PANEL in $SRC/images (see README, Making your own pages)"
+	die "no pages for $PANEL in $SRC/images. Download the $PANEL zip from the Releases page, or generate a set with: python3 generate.py --size $PANEL"
 fi
 
 say "installing the pages from ${IMGDIR#$SRC/}"
