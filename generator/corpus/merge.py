@@ -390,11 +390,40 @@ def main():
     capped.sort(key=lambda r: (r["time"], -r["score"]))
     print("after per-minute cap of %d: %d" % (PER_MINUTE_CAP, len(capped)), file=sys.stderr)
 
+    # A passage that names two times belongs under both. The upstream corpus
+    # does this where its curators noticed; this pass does it everywhere the
+    # text actually names a second clock time.
+    seen_pairs = {(r["time"], norm(r["quote"])) for r in corpus + capped}
+    extra = []
+    for r in corpus + capped:
+        n = 0
+        for minute, ph in timeparse.parse_times(r["quote"]):
+            tm = "%02d:%02d" % divmod(minute, 60)
+            if tm == r["time"]:
+                continue
+            key = (tm, norm(r["quote"]))
+            if key in seen_pairs:
+                continue
+            # the phrase must be text the author actually wrote, otherwise the
+            # page renders with no highlight
+            ph = WS_RE.sub(" ", ph).strip()
+            if ph.lower() not in r["quote"].lower():
+                continue
+            seen_pairs.add(key)
+            extra.append({"time": tm, "timestring": ph,
+                          "quote": r["quote"], "title": r["title"],
+                          "author": r["author"], "flag": r["flag"]})
+            n += 1
+            if n >= 3:
+                break
+    extra.sort(key=lambda r: r["time"])
+    print("multi-time expansion: %d extra rows" % len(extra), file=sys.stderr)
+
     with open(OUT, "w", encoding="utf-8") as f:
-        for r in corpus + capped:
+        for r in corpus + capped + extra:
             f.write("|".join([r["time"], r["timestring"], r["quote"],
                               r["title"], r["author"], r["flag"]]) + "\n")
-    print("wrote %s: %d rows" % (OUT, len(corpus) + len(capped)), file=sys.stderr)
+    print("wrote %s: %d rows" % (OUT, len(corpus) + len(capped) + len(extra)), file=sys.stderr)
 
     # the additions on their own, so they can be reviewed apart from the base
     new_path = os.path.join(HERE, "litclock_new.csv")
@@ -405,13 +434,13 @@ def main():
     print("wrote %s: %d rows" % (new_path, len(capped)), file=sys.stderr)
 
     # ---- report
-    mins = Counter(r["time"] for r in corpus + capped)
+    mins = Counter(r["time"] for r in corpus + capped + extra)
     print("\nminutes covered: %d/1440" % len(mins), file=sys.stderr)
     vals = sorted(mins.values())
     print("quotes per minute: min %d  median %d  max %d"
           % (vals[0], vals[len(vals) // 2], vals[-1]), file=sys.stderr)
     print("days before a repeat at 1 quote/minute: %.1f"
-          % ((len(corpus) + len(capped)) / 1440.0), file=sys.stderr)
+          % ((len(corpus) + len(capped) + len(extra)) / 1440.0), file=sys.stderr)
     print("by source: %s" % Counter(r["src"] for r in capped).most_common(), file=sys.stderr)
     print("flagged nsfw: %d" % sum(1 for r in capped if r["flag"] == "nsfw"), file=sys.stderr)
 

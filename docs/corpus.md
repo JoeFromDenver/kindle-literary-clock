@@ -48,11 +48,11 @@ HTML entities and `<br/>` all removed.
 
 | | consolidated | expanded |
 |---|---:|---:|
-| rows | 5745 | 29214 |
+| rows | 5745 | 32137 |
 | unique passages | 5133 | 28602 |
 | minutes covered | 1440/1440 | 1440/1440 |
-| quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 8 / 327 |
-| days before a repeat at one quote a minute | 4.0 | 20.3 |
+| quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 9 / 416 |
+| days before a repeat at one quote a minute | 4.0 | 22.3 |
 
 The clock shows one quote per minute, so a day consumes 1,440 quotes. Every
 additional 1,440 rows buys exactly one more day before a repeat.
