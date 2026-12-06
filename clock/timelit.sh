@@ -51,9 +51,15 @@ if [ "$lines" -eq 0 ]; then
 	exit 0
 fi
 
-# Rotate instead of picking at random. Every quote for a minute gets its turn,
-# and the choice needs no python, no /dev/urandom and no clock.
-idx=$(( count % lines + 1 ))
+# Rotate instead of picking at random, so every quote for a minute gets its turn
+# before any repeats. The phase includes the day of the year: the page counter
+# alone advances 1440 a day, and 1440 is divisible by 2, 3, 4, 5, 6, 8, 9, 10
+# and 12, so without the day the same quote would come up every day at the same
+# minute. Adding the day moves the index on by one each day.
+day=$(TZ="$TZFILE" date +%j)
+day=$(echo "$day" | sed 's/^0*//')
+[ -z "$day" ] && day=0
+idx=$(( (count + day) % lines + 1 ))
 
 # A tap steps through the quotes for the current minute. The index is kept in a
 # file so the next tap continues from where the last one left off.
