@@ -91,6 +91,31 @@ def norm_flag(raw):
 
 # ------------------------------------------------------------------- loaders
 
+def load_pipe_lines(path, flag_col=5):
+    """Read a pipe-delimited corpus one line at a time.
+
+    csv.reader merges rows when a quote inside a field is unbalanced, which
+    silently swallows 31 rows of the upstream corpus. The format has no
+    legitimate embedded newlines, so splitting per line is both safer and
+    lossless. A stray pipe inside a quote is folded back into the quote.
+    """
+    out = []
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.rstrip("\n").rstrip("\r")
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            parts = line.split("|")
+            if len(parts) < 5:
+                continue
+            if len(parts) > 6:
+                parts = parts[:2] + ["|".join(parts[2:-3])] + parts[-3:]
+            flag = norm_flag(parts[flag_col]) if len(parts) > flag_col else "unknown"
+            out.append({"time": parts[0], "timestring": parts[1], "quote": parts[2],
+                        "title": parts[3], "author": parts[4], "flag": flag})
+    return out
+
+
 def load_delimited(path, delim, cols, has_header, flag_col=None):
     """cols = (time, timestring, quote, title, author) as indices or names."""
     out = []
@@ -139,24 +164,20 @@ def load_sqlite(path):
 def sources():
     """(label, loader) pairs, in priority order. Earlier wins on ties."""
     return [
-        ("base", lambda: load_delimited(
-            os.path.join(ROOT, "base/generator/data/litclock_annotated.csv"),
-            "|", (0, 1, 2, 3, 4), False, flag_col=5)),
-        ("johannesne", lambda: load_delimited(
-            os.path.join(SRC, "johannesne/litclock_annotated.csv"),
-            "|", (0, 1, 2, 3, 4), False, flag_col=5)),
+        # a pristine copy, so re-running after integrate.py cannot feed the
+        # expanded corpus back in as its own base
+        ("base", lambda: load_pipe_lines(os.path.join(SRC, "base_original.csv"))),
+        ("johannesne", lambda: load_pipe_lines(
+            os.path.join(SRC, "johannesne/litclock_annotated.csv"))),
         ("elegantalchemist", lambda: load_delimited(
             os.path.join(SRC, "elegantalchemist/quote to image/litclock_annotated_br2.csv"),
             "|", ("time", "timestring", "quote", "title", "author"), True, flag_col="flag")),
-        ("jasperchong", lambda: load_delimited(
-            os.path.join(SRC, "jasperchong/litclock_annotated.csv"),
-            "|", ("time", "timestring", "quote", "title", "author"), True, flag_col="flag")),
-        ("kapoorankush", lambda: load_delimited(
-            os.path.join(SRC, "kapoorankush/image-gen/litclock_annotated.csv"),
-            "|", (0, 1, 2, 3, 4), False)),
-        ("rfnajera", lambda: load_delimited(
-            os.path.join(SRC, "rfnajera/litclock_annotated_improved.csv"),
-            "|", (0, 1, 2, 3, 4), False)),
+        ("jasperchong", lambda: load_pipe_lines(
+            os.path.join(SRC, "jasperchong/litclock_annotated.csv"))),
+        ("kapoorankush", lambda: load_pipe_lines(
+            os.path.join(SRC, "kapoorankush/image-gen/litclock_annotated.csv"))),
+        ("rfnajera", lambda: load_pipe_lines(
+            os.path.join(SRC, "rfnajera/litclock_annotated_improved.csv"))),
         ("colmak", lambda: load_delimited(
             os.path.join(SRC, "colmak/quote stuff/allthetimes.csv"),
             ",", ("time-of-text", "text-time", "text", "title", "author"), True)),
@@ -231,6 +252,8 @@ def main():
     print("stage 1 (body claimed once): %d rows, dropped %d"
           % (len(stage1), total_in - len(stage1)), file=sys.stderr)
 
+    order = {label: i for i, (label, _, _) in enumerate(per_source)}
+
     # stage 2: near duplicates inside one (title, author, time) bucket
     buckets = defaultdict(list)
     for r in stage1:
@@ -238,6 +261,7 @@ def main():
     final = []
     near = 0
     for _, group in buckets.items():
+        group.sort(key=lambda r: order[r["source"]])
         kept = []
         for r in group:
             dup = next((k for k in kept if near_dup(r["quote"], k["quote"])), None)
@@ -259,6 +283,7 @@ def main():
     stage3 = []
     cross = 0
     for _, group in prefix.items():
+        group.sort(key=lambda r: order[r["source"]])
         if len(group) == 1:
             stage3.extend(group)
             continue
@@ -276,7 +301,6 @@ def main():
     print("stage 3 (cross-title near-dup): %d rows, dropped %d" % (len(final), cross), file=sys.stderr)
 
     # order: base rows in original order, then everything else by time
-    order = {label: i for i, (label, _, _) in enumerate(per_source)}
     final.sort(key=lambda r: (order[r["source"]], r["time"]))
 
     out = os.path.join(ROOT, "litclock_merged.csv")
