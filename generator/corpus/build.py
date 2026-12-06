@@ -154,10 +154,29 @@ def load_delimited(path, delim, cols, has_header, flag_col=None):
 
 
 def load_sqlite(path):
+    """Read the Android app's quotes table.
+
+    A few rows have whole pipe-delimited rows pasted into the quote column,
+    newline separated. Those are split back out rather than kept as one
+    4,000-character blob.
+    """
     con = sqlite3.connect(path)
     cur = con.execute("SELECT time_id, time_phrase, quote, title, author FROM quotes")
-    out = [{"time": t, "timestring": ts, "quote": q, "title": ti,
-            "author": a, "flag": "unknown"} for t, ts, q, ti, a in cur]
+    out = []
+    for t, ts, q, ti, a in cur:
+        if "|" not in (q or ""):
+            out.append({"time": t, "timestring": ts, "quote": q, "title": ti,
+                        "author": a, "flag": "unknown"})
+            continue
+        for line in (q or "").split("\n"):
+            parts = line.split("|")
+            if len(parts) >= 6:
+                out.append({"time": parts[0], "timestring": parts[1], "quote": parts[2],
+                            "title": parts[3], "author": parts[4],
+                            "flag": norm_flag(parts[5])})
+            elif len(parts) == 5:
+                out.append({"time": parts[0], "timestring": parts[1], "quote": parts[2],
+                            "title": parts[3], "author": parts[4], "flag": "unknown"})
     con.close()
     return out
 
@@ -221,6 +240,10 @@ def main():
             if not ok or len(q) < 15:
                 continue
             if not clean_text(r["title"]):
+                continue
+            # a quote carrying "Title Author HH:MM/phrase/" markers is several
+            # rows pasted into one field by an upstream project
+            if re.search(r"\d\d:\d\d[|/]", q):
                 continue
             r["time"] = t
             r["quote"] = q.replace("|", "/")

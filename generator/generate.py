@@ -192,6 +192,21 @@ def wrap(tokens, font_r, font_b, max_width):
             cur_w += add
     if cur:
         lines.append(cur)
+
+    # A lone closing quote mark on its own line reads as an empty line and
+    # throws the vertical centring off. Pull it back onto the previous line.
+    if len(lines) > 1 and len(lines[-1]) == 1:
+        word, bold, w = lines[-1][0]
+        if word and all(c in "\"'\u201d\u2019!?.,;:" for c in word):
+            prev = lines[-2]
+            f = font_b if bold else font_r
+            sp = space_b if bold else space_r
+            prev_w = sum(x[2] for x in prev) + sp * (len(prev) - 1)
+            # a quote mark may hang a few pixels past the column, which is
+            # better than leaving it alone on a line
+            if prev_w + sp + w <= max_width + 14:
+                prev.append((word, bold, w))
+                lines.pop()
     return lines
 
 
@@ -229,7 +244,37 @@ def fit_attribution(text, max_width, max_lines=3):
         if len(lines) <= max_lines and widest <= max_width:
             return font, lines
         size -= 2
-    return load_font(FONT_ITALIC, 18, 400), lines
+    # still too long at the floor: trim the title and mark the elision
+    font = load_font(FONT_ITALIC, 18, 400)
+    words = text.split()
+    while len(words) > 4:
+        words.pop()
+        trial = " ".join(words).rstrip(",;:") + "\u2026"
+        lines, cur = [], ""
+        for w in trial.split():
+            t = (cur + " " + w).strip()
+            if not cur or font.getlength(t) <= max_width:
+                cur = t
+            else:
+                lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        if len(lines) <= max_lines:
+            return font, lines
+    return font, lines
+
+
+def has_widow(lines):
+    """True when the last line is a lone punctuation mark.
+
+    It reads as an empty line and throws the vertical centring off, so the
+    layout steps down a size until the mark joins the line above.
+    """
+    if len(lines) < 2 or len(lines[-1]) != 1:
+        return False
+    word = lines[-1][0][0]
+    return bool(word) and all(c in "\"'\u201d\u2019!?.,;:" for c in word)
 
 
 def fit_body(quote, phrase, floor=26, bottom=None):
@@ -246,7 +291,7 @@ def fit_body(quote, phrase, floor=26, bottom=None):
             font_r, font_b, lines = layout(text, phrase, size)
             lh = int(size * LINE_HEIGHT / BODY_SIZE)
             # leave room for descenders below the last baseline
-            if MARGIN + len(lines) * lh <= limit - 10:
+            if MARGIN + len(lines) * lh <= limit - 10 and not has_widow(lines):
                 return font_r, font_b, lines, lh, text
             size -= 3
         # still too tall: drop the last sentence and try again
