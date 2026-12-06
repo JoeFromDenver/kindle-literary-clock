@@ -34,15 +34,16 @@ model, so [docs/jailbreak.md](docs/jailbreak.md) has a table for it.
 Follow the instructions the wizard provides, because it stays up to date as
 Amazon patches things.
 
-Then come back here to our jailbreak guide which covers getting
-SSH onto your device. When you are done, `ssh root@<kindle-ip>` will let you control your Kindle directly over WiFi.
+Then come back here to our jailbreak guide, which covers getting SSH onto your
+device. When you are done, `ssh root@<kindle-ip>` will let you control your
+Kindle directly over WiFi.
 
 ### 2. Copy the files across
 
 Unzip the release you downloaded earlier. You get one folder called `kindle-clock`.
 
-Plug the Kindle in. It mounts as a drive called `Kindle`. Copy the `kindle-clock` folder onto
-that drive, next to `documents`.
+Plug the Kindle in. It mounts as a drive called `Kindle`. Copy the `kindle-clock`
+folder onto that drive, next to `documents`.
 
 ```
 Kindle/
@@ -62,8 +63,8 @@ ssh root@<kindle-ip>
 sh /mnt/us/kindle-clock/install.sh
 ```
 
-It'll ask you two questions:
-your timezone, and whether you want the frontlight on overnight. You can always run this again later.
+It'll ask you two questions: your timezone, and whether you want the frontlight
+on overnight. You can always run this again later.
 
 ### 4. Reboot
 
@@ -213,9 +214,9 @@ ships 3,646 pages, which covers every minute of the day.
 - `install.sh` writes `/etc/ntp.conf`, and `clock.sh` runs `ntpd -q` once a day,
   so an offline Kindle can still keep the time.
 
-Displaying each quote as an image uses very little power and doesn't require Internet access.
-I still recommend leaving it plugged into power wherever you plan to put your
-clock so you don't forget to keep it charged.
+Displaying each quote as an image uses very little power and doesn't require
+Internet access. I still recommend leaving it plugged into power wherever you
+plan to put your clock so you don't forget to keep it charged.
 
 ## Troubleshooting
 
