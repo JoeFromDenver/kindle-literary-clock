@@ -30,7 +30,7 @@ import timeparse  # noqa: E402
 
 MERGED = os.path.join(HERE, "litclock_merged.csv")
 OUT = os.path.join(HERE, "litclock_expanded.csv")
-PER_MINUTE_CAP = 150
+PER_MINUTE_CAP = 250
 
 # ---------------------------------------------------------------- normalising
 
@@ -66,6 +66,8 @@ def clean_author(a):
     """
     a = (a or "").split(";")[0].strip()
     a = re.sub(r"\[[^\]]*\]", " ", a)
+    a = re.sub(r",?\s*(?:author|editor|illustrator|translator|compiler|contributor|"
+               r"joint author|ed\.|tr\.|ill\.)\s*$", "", a, flags=re.I)
     a = re.sub(r",?\s*\d{3,4}\??\s*-\s*\d{0,4}\s*$", "", a)
     a = re.sub(r",?\s*\d{3,4}\s*$", "", a)
     a = a.strip(" ,;.")
@@ -208,6 +210,8 @@ def main():
         if os.path.basename(path).startswith("gb_test"):
             continue
         cands += load_jsonl(path, "gbooks")
+    for path in sorted(glob.glob(os.path.join(HERE, "gut", "ia*_s*.jsonl"))):
+        cands += load_jsonl(path, "archive")
     print("candidates: %d" % len(cands), file=sys.stderr)
 
     # bodies already in the corpus, plus a title+author index for near-dup work

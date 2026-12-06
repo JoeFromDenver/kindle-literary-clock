@@ -48,11 +48,11 @@ HTML entities and `<br/>` all removed.
 
 | | consolidated | expanded |
 |---|---:|---:|
-| rows | 5751 | 23490 |
-| unique passages | 5139 | 22878 |
+| rows | 5751 | 32801 |
+| unique passages | 5139 | 32189 |
 | minutes covered | 1440/1440 | 1440/1440 |
-| quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 6 / 226 |
-| days before a repeat at one quote a minute | 4.0 | 16.3 |
+| quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 9 / 326 |
+| days before a repeat at one quote a minute | 4.0 | 22.8 |
 
 The clock shows one quote per minute, so a day consumes 1,440 quotes. Every
 additional 1,440 rows buys exactly one more day before a repeat.
@@ -65,6 +65,13 @@ is kept only when the prose frames the time as a clock reading: a preposition, a
 like *struck* or *chimes*, a clock or watch, or a numeric `H:MM`. Textbook and
 reference material never enters, because the catalogue filter is fiction-only.
 
+**Internet Archive.** The archive's full-text index is queried per minute with
+`"at H:MM" AND subject:fiction`, which reaches modern fiction that Gutenberg
+cannot. Each hit carries a highlight window around the match; the window is
+repaired for OCR spacing, trimmed to the sentence, and kept only when the volume
+is tagged fiction and the sentence reads as prose. Authors are resolved in
+batches from the archive's metadata index.
+
 **Google Books.** The public volumes feed is queried per clock phrase with
 `subject:Fiction`, and each hit's snippet is repaired for OCR spacing, trimmed to the
 sentence around the match, and kept only when the volume is tagged fiction, has a
@@ -76,94 +83,94 @@ named author, and the snippet is not front matter, a running head or a page numb
 > — *The Works of Rudyard Kipling: One Volume Edition*, Rudyard Kipling  
 > `00:00`
 
-> What happened next day has passed into the history of the turf, but the thing that wasn’t put into the papers was the fact that I was in on Early Rose with one hundred and ninety plunks at twenty-five to one.  
-> — *The Picaroons*, Gelett Burgess  
-> `00:35`
+> At 12.37, seven hundred and seventy pounds of TNT, packed into milk churns and placed in the Regence Café directly beneath the Government Secretariat, detonated.  
+> — *A Jealous God*, Simon Mawer  
+> `00:37`
 
-> At one o'clock, however, the Vendeans issued from the woods on to the plain, and the troops were hastily called to arms.  
-> — *No Surrender! A Tale of the Rising in La Vendee*, G. A. (George Alfred) Henty  
-> `01:00`
+> It was ten past one and Becky was hoping that Dennis Prendergast was going to walk in the door any minute.  
+> — *One Wish*, Maria Duffy  
+> `01:10`
 
-> In a sense there was plenty of time, for they lunched at a quarter to two; he would give Fanny ten more minutes and then go off home without her.  
-> — *Studies in Wives*, Marie Belloc Lowndes  
-> `01:45`
+> Rusty had made his last transaction on Monday at 1:59 a.M.  
+> — *Ellery Queen's Mystery Magazine 1944-2009*, Anonymous  
+> `01:59`
 
-> At 2:18 in the morning-I wound up opening a dictionary for the first time since Lyndon Johnson was president. ubiquitous Omnipresent, all-pervasive, spiritually sustaining; see Siddhartha.  
-> — *Almost Like Being in Love*, Steve Kluger  
-> `02:18`
+> At 2.37, and it's now exactly three or anyway two and a half minutes to two.  
+> — *The Complete Novels of Sinclair Lewis*, Sinclair Lewis  
+> `02:37`
 
-> Art only exists by one of three principles, normal beauty, spiritual spontaneity, and vital mystery or charm.  
-> — *The Divine Fire*, May Sinclair  
-> `02:59`
+> At 3:16 a.m. on November 8th, Gulliver takes the tenth call, but the caller isn’t interested in the chicken dinner Gulliver is giving away.  
+> — *The Tenth Caller*, Michael Bronte  
+> `03:16`
 
-> He was therefore compelled to give it up, at least for that night, and about half-past three in the morning he lay down to rest a few minutes, as he was to be called by Stewart to relieve the watch at four o'clock.  
-> — *The Lonely Island: The Refuge of the Mutineers*, R. M. (Robert Michael) Ballantyne  
-> `03:30`
+> He dined with us; and at four o'clock Aunt Eliza graciously asked him to take a seat in the carriage with me, making some excuse for not going herself.  
+> — *Lemorne Versus Huell*, Elizabeth Stoddard  
+> `04:00`
 
-> Glancing at the clock, which showed ten minutes past four, Marjorie hurriedly slipped out of the pink gingham dress she had been wearing and took the white linen frock from the chair.  
-> — *Marjorie Dean, College Sophomore*, Josephine, - Chase  
-> `04:10`
+> Before returning up The Mall to Buckingham Palace at 4:31.  
+> — *Visibility*, Boris Starling  
+> `04:31`
 
-> It was a very tight and hard and arbitrary mouth, and a general demeanor of perfectly ruthless sarcasm that returned to Hill Street at a quarter to five.  
-> — *Araminta*, J. C. (John Collis) Snaith  
-> `04:45`
+> It was not a long job, and by a quarter after five Fred was back at Mac's room, accompanied by a messenger with the remodeled toboggan.  
+> — *Northern Diamonds*, Frank Lillie Pollock  
+> `05:15`
 
-> It was on one of these, at 5:22, that I pro-ceeded to make a little list in order to calm myself down. 38 This Situation is B-a-n-a NAOMI NEALE.  
-> — *I Went to Vassar for This?*, Naomi Neale  
-> `05:22`
+> Becca and I pulled up in front of Annette’s house at 5:58 Sat-urday night.  
+> — *Daring Chloe : a Getaway Girls novel*, Laura Jensen Walker  
+> `05:58`
 
-> About six o'clock, Mr. Bloundel, unable to restrain himself longer, sallied forth with Blaize in search of his daughter and Leonard.  
-> — *Old Saint Paul's: A Tale of the Plague and the Fire*, William Harrison Ainsworth  
-> `06:00`
+> At half-past six the Zulu masses, without the smallest confusion, faced to their right, ran round in columns, and fell upon the face of the laager held by the 57th and 91st.  
+> — *The Young Colonists: A Story of the Zulu and Boer Wars*, G. A. (George Alfred) Henty  
+> `06:30`
 
-> By 6:42 my old editor from the city desk called me and I let it go to voicemail just to watch the notification stack.  
-> — *That Award Was My Interview*, Megan Blackwood  
-> `06:42`
+> """I'll pick you up at Galvin House at a quarter-past seven with the car."""  
+> — *Patricia Brent, Spinster*, Herbert George Jenkins  
+> `07:15`
 
-> At 7:19 with his theater tote over one shoulder and a coffee from the shop across the quad in each hand.  
-> — *Library Daddy Prof & The Book Club Lads*, Jace Wilder  
-> `07:19`
+> At five minutes to eight he presented himself at the railroad station, without his hat and shoes and minus the parcel in which all his purchases were wrapped.  
+> — *Round the World in Eighty Days*, Jules Verne  
+> `07:55`
 
-> I was obliged to reach his office at eight o'clock in the morning, breakfast there, and did not leave until seven to dine with my mother at the Batignolles.  
-> — *Conscience — Complete*, Hector Malot  
-> `08:00`
+> One other institution found her regularly rebellious, and that was the pious reading which came punctually at half-past eight every morning.  
+> — *The Grey Wig: Stories and Novelettes*, Israel Zangwill  
+> `08:30`
 
-> "At 8:42, he pushed himself away from the building façade, shifted his shoulders underneath his coat, muttered something that might have been "" time to get to work, "" and started across the street."  
-> — *Hidden Things*, Doyce Testerman  
-> `08:42`
+> At last, at ten minutes past nine, the telegraph man appeared, as impassive as ever.  
+> — *The Clique of Gold*, Emile Gaboriau  
+> `09:10`
 
-> You be at the train promptly at nine-eighteen, son, and bring your rabbit’s foot along.  
-> — *Follow the Ball*, Ralph Henry Barbour  
-> `09:18`
+> The ladies only reached the small drawing-room at ten minutes to ten.  
+> — *Miss or Mrs.?*, Wilkie Collins  
+> `09:50`
 
-> He arrived at the mansion precisely at ten o'clock and was at once shown into a back room on the ground floor.  
-> — *The American Senator*, Anthony Trollope  
-> `10:00`
+> About half-past ten o’clock, as they were thus conversing, Israel’s acquaintance, the pretty chambermaid, rapped at the door, saying, with a titter, that a very rude gentleman in the passage of the court, desired to see Doctor Franklin.  
+> — *Israel Potter: His Fifty Years of Exile*, Herman Melville  
+> `10:30`
 
-> She and Carita were dressed and waiting when Denham drove round, exactly at a quarter before eleven, as he had been in the habit of doing for almost a quarter of a century.  
-> — *Blue Bonnet in Boston; or, Boarding-School Days at Miss North's*, Caroline Elliott Hoogs Jacobs  
-> `10:45`
+> So No. 9 remained locked up and tenantless until a quarter past eleven, when Mr Maybury arrived home.  
+> — *Jim Mortimer*, R. S. Warren (Robert Stanley Warren) Bell  
+> `11:15`
 
-> At half-past eleven o'clock Missy heard the gate open, and went forward to meet Mr. Andrews at the door.  
-> — *Missy: A Novel*, Miriam Coles Harris  
-> `11:30`
+> They kept at it till noon, talking it over this way and that, and at last began to look at their watches.  
+> — *Growth of the Soil*, Knut Hamsun  
+> `12:00`
 
-> At 1:27 p.m. where she was filmed on closed-circuit security cameras making a withdrawal.  
-> — *Haunted Ground*, Erin Hart  
-> `13:27`
+> I was at the door of the concert hall at two-thirty in the afternoon, and found Mrs. Jamieson and Margaret and the young man already on the pavement, looking as if they had stood there for a considerable time.  
+> — *A Lame Dog's Diary*, S. (Sarah) Macnaughtan  
+> `14:30`
 
-> At 3.36 P.M. the Cornwall ordered the Kent to engage the Nürnberg, the nearest cruiser to Owing to the excellent and strenuous efforts of the engine room department, the Kent was able to get within range of the Nürnberg at 5 P.M.  
-> — *The Battle of the Falkland Islands, Before and After*, Henry Edmund Harvey Spencer-Cooper  
-> `15:36`
+> At 4:21 p.m. in his usual ensemble of black sunglasses, black T-shirt, black duster, and black army boots.  
+> — *The Ghost That Ate Us*, Daniel Kraus  
+> `16:21`
 
-> At 5:31 p.m. from one James Hannaford, M.B.T.A. motorman, regarding alleged body on inbound side of Aquarium subway station.  
-> — *John Lawrence Reynolds 6-Book Bundle*, John Lawrence Reynolds  
-> `17:31`
+> Hospital in Bridgton, where he was pronounced dead at 6:02 PM Saturday evening.  
+> — *Song of Susannah*, Stephen King  
+> `18:02`
 
-> At eight o'clock in the evening the survivors, who now numbered but a hundred and twenty of the 44th and twenty-five artillerymen, again set forth.  
-> — *To Herat and Cabul: A Story of the First Afghan War*, G. A. (George Alfred) Henty  
-> `20:00`
+> “Nothing since he arrived home at 8:11 p.m. last night.  
+> — *Eurostorm*, Payne Harrison  
+> `20:11`
 
-> Although it was then at least half-past ten at night, he determined at once to call on the lieutenant of police.  
-> — *Manon Lescaut*, abbé Prévost  
-> `22:30`
+> Posted by: philosophie / December 3 at 10:25 PM What'd I tell you?  
+> — *The cubicle next door*, Siri L Mitchell  
+> `22:25`

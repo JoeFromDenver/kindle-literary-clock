@@ -9,6 +9,7 @@ Everything here regenerates `generator/data/litclock_annotated.csv` from scratch
 | `build.py` | reads the eight community corpora in `src/` and writes `litclock_merged.csv` |
 | `timeparse.py` | finds clock times in prose and maps them to a minute of the day |
 | `harvest.py` | downloads Project Gutenberg fiction and extracts clock-time sentences |
+| `ia_harvest.py` | queries the Internet Archive full-text index for fiction |
 | `gbooks.py` | queries the Google Books volumes feed for fiction snippets |
 | `minute_campaign.py` | fills sparse minutes with `at H:MM` style queries |
 | `merge.py` | dedupes the harvest against the corpus and writes `litclock_expanded.csv` |
@@ -22,6 +23,8 @@ Everything here regenerates `generator/data/litclock_annotated.csv` from scratch
 ```sh
 python3 build.py                       # consolidate the community repos
 python3 harvest.py --all --workers 20  # ~25k Gutenberg novels
+python3 ia_harvest.py --sparse         # Internet Archive, per-minute sweep
+python3 ia_harvest.py --sparse --below 12 --pages 4   # second pass on the tail
 python3 gbooks.py --pages 3            # Google Books, phrase sweep
 python3 minute_campaign.py --sparse    # Google Books, per-minute sweep
 python3 merge.py                       # dedupe and rank
