@@ -31,18 +31,17 @@ with your serial number and firmware. Both are in Settings, under Device Info,
 and the serial is also on the back of the case. The exact menu path varies by
 model, so [docs/jailbreak.md](docs/jailbreak.md) has a table for it.
 
-Follow the page the wizard sends you to. That table changes as Amazon patches
-things, so it is a better source than a copy here.
+Follow the instructions the wizard sends provides because it stays up to date as Amazon patches
+things.
 
-Then come back. The jailbreak guide covers the part the wizard does not: getting
-SSH onto the device. When you are done, `ssh root@<kindle-ip>` gives you a
-prompt.
+Then come back here to our jailbreak guide which covers getting
+SSH onto your device. When you are done, `ssh root@<kindle-ip>` will let you control your Kindle directly over WiFi.
 
 ### 2. Copy the files across
 
-Unzip the release. You get one folder called `kindle-clock`.
+Unzip the release you downloaded earlier. You get one folder called `kindle-clock`.
 
-Plug the Kindle in. It mounts as a drive called `Kindle`. Copy the folder onto
+Plug the Kindle in. It mounts as a drive called `Kindle`. Copy the `kindle-clock` folder onto
 that drive, next to `documents`.
 
 ```
@@ -63,9 +62,8 @@ ssh root@<kindle-ip>
 sh /mnt/us/kindle-clock/install.sh
 ```
 
-It prints what it does and backs up anything it replaces. It asks two questions:
-your timezone, and whether you want the frontlight on overnight. Safe to run
-twice.
+It'll ask you two questions:
+your timezone, and whether you want the frontlight on overnight. You can always run this again later.
 
 ### 4. Reboot
 
@@ -73,8 +71,8 @@ twice.
 reboot
 ```
 
-About a minute after boot the screen clears and the clock takes over. The
-Kindle's own interface never appears.
+About a minute after your Kindle reboots the clock will take over. The
+Kindle's own interface shouldn't appear.
 
 ## Settings
 
@@ -102,7 +100,7 @@ at it.
 
 ## Touch
 
-If your Kindle has one, there are a few controls.
+If your Kindle has a touchscreen, there are a few controls.
 
 | Where | What it does |
 |---|---|
@@ -131,12 +129,12 @@ ssh root@<kindle-ip>
 sh /mnt/us/kindle-clock/uninstall.sh
 ```
 
-That stops the clock, removes the boot job, and starts the framework. The pages
+That stops the clock, removes our boot changes, and starts the Kindle UI. Quote pages
 stay in `/mnt/us/timelit`. Delete that folder to remove everything.
 
 ## Making your own pages
 
-The pages come from a shared library and our own additions. You can change the
+Quote pages come from a shared library and our own additions. You can change the
 quotes, the type, or the whole look. The generator runs on your computer and
 needs Python 3 and Pillow.
 
@@ -199,9 +197,9 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 - `install.sh` writes `/etc/ntp.conf`, and `clock.sh` runs `ntpd -q` once a day,
   so an offline Kindle can still keep the time.
 
-Displaying each quote as an image uses very little power and needs no network,
-though I still recommend leaving it plugged in wherever you plan to put your
-clock.
+Displaying each quote as an image uses very little power and doesn't require Internet access.
+I still recommend leaving it plugged into power wherever you plan to put your
+clock so you don't forget to keep it charged.
 
 ## Troubleshooting
 
