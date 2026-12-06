@@ -164,19 +164,18 @@ Options:
 ```
 
 `data/litclock_annotated.csv` is the starting library: 3626 quotes covering 1432
-of the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes, which fills
-the minutes the first file cannot.
+of the 1440 minutes in a day. `data/herbert.csv` adds 20 Frank Herbert quotes because I'm a lifelong fan.
 
 The generator prefers a quote that names a time over one that names a period.
 
-The release holds every quote, 3646 pages. For a lighter set, one page per
+The full library contains 3646 pages of quotes. For a lighter set, you can limit yourself to one page per
 minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
 ```
 
-That is 1440 pages and about 47 MB instead of 120 MB.
+1440 pages is about 47 MB instead of 120 MB for the full library.
 
 To add your own quotes, write a file in the same format and pass it with
 `--extra`:
@@ -189,29 +188,21 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 
 - `/etc/init/kindle_clock.conf` starts the clock when the Kindle boots up and
   restarts it if it dies.
-- `clock.sh` waits for the USB partition and the framework, stops the framework
-  and X, sets the frontlight, clears the screen, and loops.
+- `clock.sh` waits for the USB partition and the Kindle UI, stops it, sets the frontlight, clears the screen, and loops.
 - `timelit.sh` runs once a minute. It works out the minute, picks a page, and
   draws it with `eips`.
 - `touch.py` maps taps to zones.
-- Every fifth page uses a full waveform update, which flashes the panel and
-  clears ghosting.
-- The timezone is a real tzfile on the USB partition, read through `TZ=`. That is
-  why daylight saving works.
+- Every fifth page uses a full screen update, which flashes to clear ghosting.
+- Timezones are on the USB partition, read through `TZ=`, which let's the clock automatically adjust to daylight saving.
 - `install.sh` writes `/etc/ntp.conf`, and `clock.sh` runs `ntpd -q` once a day,
-  so an offline Kindle corrects its clock.
+  so an offline Kindle can still keep the time.
 
-There is no network dependency and no live text rendering. The Kindle shows a
-picture, which is why it runs for years on a 2012 processor.
-
-The clock needs no Python. It rotates through the pages in shell, which saves a
-process launch and a few megabytes on a 256 MB device. The touch zones are the
-only Python left, and only on models that have a touchscreen.
+Displaying each quote as an image uses very little power, though I still recommend leaving it plugged in wherever you plan to put your Kindle Clock.
 
 ## Troubleshooting
 
 [docs/troubleshooting.md](docs/troubleshooting.md) covers the failures we have
-seen. [docs/testing.md](docs/testing.md) is the checklist for a second device.
+seen. [docs/testing.md](docs/testing.md) is the checklist for a new device.
 [docs/models.md](docs/models.md) says what differs by model.
 
 ## Credits
@@ -222,8 +213,8 @@ The quotes were crowdsourced by **The Guardian** for its literary clock art
 project, and the annotated corpus is maintained in
 [JohsEnevoldsen/literature-clock](https://github.com/JohsEnevoldsen/literature-clock).
 
-This repository adds the boot takeover, the daylight-saving fix, the ghosting
-refresh, the page generator, and the Frank Herbert set. See [NOTICE.md](NOTICE.md).
+This repository adds the boot takeover, daylight-saving fix, ghosting
+refresh, page generator, and more quotes like the Frank Herbert set. See [NOTICE.md](NOTICE.md).
 
-The code is MIT. The quote corpus is CC BY-NC-SA 2.5, and the quotes themselves
+The code is MIT. The quote library is CC BY-NC-SA 2.5, and the quotes themselves
 belong to their authors.
