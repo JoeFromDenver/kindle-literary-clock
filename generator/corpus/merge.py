@@ -67,7 +67,10 @@ def clean_author(a):
     a = (a or "").split(";")[0].strip()
     a = re.sub(r"\[[^\]]*\]", " ", a)
     a = re.sub(r",?\s*(?:author|editor|illustrator|translator|compiler|contributor|"
-               r"joint author|ed\.|tr\.|ill\.)\s*$", "", a, flags=re.I)
+               r"joint author|comp|ed|tr|ill)\.?\s*$", "", a, flags=re.I)
+    if a.isupper() and len(a) > 3:
+        a = a.title()
+    a = re.sub(r",?\s*\d{3,4}\s*[A-Z][a-z]+\s*\d{0,2}\s*-?\s*", ", ", a)
     a = re.sub(r",?\s*\d{3,4}\??\s*-\s*\d{0,4}\s*$", "", a)
     a = re.sub(r",?\s*\d{3,4}\s*$", "", a)
     a = a.strip(" ,;.")
@@ -81,7 +84,8 @@ def clean_author(a):
 def clean_title(t):
     t = (t or "").strip()
     t = re.sub(r'^"+|"+$', "", t).strip()
-    t = re.sub(r"\s+", " ", t)
+    t = re.sub(r"\s*\[[^\]]*\]", "", t)      # "Odd craft [complete]"
+    t = re.sub(r"\s+", " ", t).strip(" ,;:")
     return t
 
 
@@ -199,30 +203,122 @@ def score(row):
 
 # ---------------------------------------------------------------------- main
 
-def repair_phrase(row):
-    """Make the timestring the text actually present in the quote.
+# Windows-1252 bytes that survived as control characters, plus the common
+# double-encoded sequences. Both render as empty boxes on the panel.
+CP1252 = {
+    "\u0092": "\u2019", "\u0093": "\u201c", "\u0094": "\u201d",
+    "\u0096": "\u2013", "\u0097": "\u2014", "\u0085": "\u2026",
+    "\u0091": "\u2018", "\u009b": "\u2039", "\u009d": "\u203a",
+}
+MOJIBAKE = {
+    "\u00c2\u00b0": "\u00b0", "\u00c2\u00a3": "\u00a3", "\u00c2\u00a9": "\u00a9",
+    "\u00c2\u00ab": "\u00ab", "\u00c2\u00bb": "\u00bb", "\u00c2\u00bd": "\u00bd",
+    "\u00e2\u20ac\u2122": "\u2019", "\u00e2\u20ac\u0153": "\u201c",
+    "\u00e2\u20ac\u009d": "\u201d", "\u00e2\u20ac\u201d": "\u2014",
+    "\u00e2\u20ac\u201c": "\u2013", "\u00e2\u20ac\u00a6": "\u2026",
+}
 
-    The clock bolds the phrase inside the quote. A canonical phrase that the
-    author never wrote ("10:33 p.m." against "ten thirty-three last night")
-    renders with no highlight at all. If the assigned minute is not in the
-    quote either, the row is re-filed under the first time it does name.
-    Returns None when the quote names no time at all.
+
+def fix_encoding(s):
+    for k, v in CP1252.items():
+        s = s.replace(k, v)
+    for k, v in MOJIBAKE.items():
+        s = s.replace(k, v)
+    return s
+
+
+_FONT = None
+_GLYPH = {}
+
+
+def font_safe(s):
+    """True when the panel font can draw every character."""
+    global _FONT
+    if _FONT is None:
+        from PIL import ImageFont
+        _FONT = ImageFont.truetype(
+            os.path.join(HERE, "base", "generator", "fonts", "Gelasio.ttf"), 40)
+        _FONT.notdef = bytes(_FONT.getmask("\ue000"))
+    for ch in set(s):
+        if ch in "\n\r\t":
+            continue
+        ok = _GLYPH.get(ch)
+        if ok is None:
+            try:
+                ok = bytes(_FONT.getmask(ch)) != _FONT.notdef
+            except Exception:
+                ok = False
+            _GLYPH[ch] = ok
+        if not ok:
+            return False
+    return True
+
+
+def actual_phrase(q, ph):
+    """Return the phrase as the author actually wrote it.
+
+    The parser normalises "twenty three" to "twenty-three" and "five-and-twenty"
+    to "twenty-five", so the phrase it hands back is not always a substring of
+    the quote. This recovers the real text so the bold lands.
+    """
+    if not ph:
+        return None
+    i = q.lower().find(ph.lower())
+    if i >= 0:
+        return q[i:i + len(ph)]
+    words = [re.escape(w) for w in ph.split() if w]
+    if not words:
+        return None
+    m = re.search(r"[\s\-]*".join(words), q, re.I)
+    return m.group(0) if m else None
+
+
+def repair_phrase(row):
+    """Make the row's minute and phrase agree with the text.
+
+    The clock bolds the phrase inside the quote, so the phrase has to be text
+    the author wrote, and it has to resolve to the minute the row is filed
+    under. Where the row disagrees with its own quote, the quote wins.
     """
     q = row["quote"]
     ph = (row.get("timestring") or "").strip()
-    if ph and ph.lower() in q.lower():
-        return row
+    want = row["time"]
     hits = timeparse.parse_times(q)
-    for minute, found in hits:
-        if "%02d:%02d" % divmod(minute, 60) == row["time"]:
-            row["timestring"] = WS_RE.sub(" ", found).strip()
-            return row
-    if hits:
-        minute, found = hits[0]
-        row["time"] = "%02d:%02d" % divmod(minute, 60)
-        row["timestring"] = WS_RE.sub(" ", found).strip()
+    if not hits:
+        # the parser cannot reproduce this one; trust the curator's assignment
         return row
-    return None
+
+    def tm_of(minute):
+        return "%02d:%02d" % divmod(minute, 60)
+
+    # 1. the phrase is present and resolves to the assigned minute
+    if ph:
+        for minute, found in hits:
+            if found.strip().lower() == ph.lower() and tm_of(minute) == want:
+                return row
+
+    # 2. some other phrase in the quote names the assigned minute
+    for minute, found in hits:
+        if tm_of(minute) == want:
+            ph2 = WS_RE.sub(" ", found).strip()
+            row["timestring"] = actual_phrase(q, ph2) or ph2
+            return row
+
+    # 3. the phrase is present but names a different minute: re-file
+    if ph:
+        for minute, found in hits:
+            if found.strip().lower() == ph.lower():
+                row["time"] = tm_of(minute)
+                ph2 = WS_RE.sub(" ", found).strip()
+                row["timestring"] = actual_phrase(q, ph2) or ph2
+                return row
+
+    # 4. nothing matches: file under the first time the text names
+    minute, found = hits[0]
+    row["time"] = tm_of(minute)
+    ph2 = WS_RE.sub(" ", found).strip()
+    row["timestring"] = actual_phrase(q, ph2) or ph2
+    return row
 
 
 def repair_quotes(row):
@@ -231,6 +327,28 @@ def repair_quotes(row):
     if '""' in q:
         row["quote"] = re.sub(r'"{2,}', '"', q)
     return row
+
+
+GARBAGE = {"?", "-", "--", "n/a", "na", "none", "null", "unknown", "untitled", "tbd"}
+# "Science Wonder Stories v01n02 (Jul 1929) (unknown-DPP) c2c" is a scan, not a book
+SCAN_TITLE = re.compile(r"(?:\bv\d+n\d+\b|\(\d{4}-\d{2}|\bc2c\b|\(unknown-|"
+                        r"\bDPP\b|\bDarwin-IA\b|\bIA\b\))")
+
+
+def publishable(row):
+    """Final gate: can this row ship on the panel as it stands?"""
+    q, t, a = row["quote"], row["title"], row["author"]
+    if not font_safe(q + t + a):
+        return False
+    if t.strip().lower() in GARBAGE or a.strip().lower() in GARBAGE:
+        return False
+    if len(t.strip()) < 2 or len(a.strip()) < 2:
+        return False
+    if norm(t) == norm(a):
+        return False
+    if SCAN_TITLE.search(t):
+        return False
+    return True
 
 
 def load_corpus():
@@ -277,9 +395,14 @@ def load_jsonl(path, src):
 
 def main():
     corpus = load_corpus()
+    # snapshot the original minute of every row: repair_phrase mutates in place
+    original = [(r["time"], r) for r in corpus]
     repaired = []
     refiled = dropped_notime = 0
     for r in corpus:
+        r["quote"] = fix_encoding(r["quote"])
+        r["title"] = fix_encoding(r["title"])
+        r["author"] = fix_encoding(r["author"])
         repair_quotes(r)
         before = r["time"]
         out = repair_phrase(r)
@@ -288,10 +411,28 @@ def main():
             continue
         if out["time"] != before:
             refiled += 1
+        if not publishable(out):
+            dropped_notime += 1
+            continue
+        if out["flag"] == "unknown" and PROFANITY.search(out["quote"]):
+            out["flag"] = "nsfw"
         repaired.append(out)
+    # Re-filing can empty a minute that held a single row. Put those back so
+    # every minute of the day still has something to show.
+    have = {r["time"] for r in repaired}
+    backfilled = 0
+    for tm, r in original:
+        if tm not in have:
+            r["time"] = tm
+            ap = actual_phrase(r["quote"], r.get("timestring", ""))
+            if ap:
+                r["timestring"] = ap
+            repaired.append(r)
+            have.add(tm)
+            backfilled += 1
     corpus = repaired
-    print("corpus rows: %d (re-filed %d, dropped %d with no time in the text)"
-          % (len(corpus), refiled, dropped_notime), file=sys.stderr)
+    print("corpus rows: %d (re-filed %d, dropped %d unpublishable, backfilled %d)"
+          % (len(corpus), refiled, dropped_notime, backfilled), file=sys.stderr)
 
     cands = []
     shards = sorted(glob.glob(os.path.join(HERE, "gut", "cand_s*.jsonl")))
@@ -321,12 +462,18 @@ def main():
 
     kept = []
     dropped_exact = dropped_near = dropped_bad = 0
-    for r in cands:
-        q = clean(r.get("quote", "")).replace("|", "/")
-        t = clean_title(clean(r.get("title", "")).replace("|", "/"))
-        a = clean_author(clean(r.get("author", "")).replace("|", "/"))
+    for ci, r in enumerate(cands):
+        if ci and ci % 20000 == 0:
+            print("  ... %d/%d candidates, %d kept" % (ci, len(cands), len(kept)),
+                  file=sys.stderr)
+        q = fix_encoding(clean(r.get("quote", "")).replace("|", "/"))
+        t = fix_encoding(clean_title(clean(r.get("title", "")).replace("|", "/")))
+        a = fix_encoding(clean_author(clean(r.get("author", "")).replace("|", "/")))
         tm = r.get("time", "")
         if not q or not t or not re.fullmatch(r"\d\d:\d\d", tm or ""):
+            dropped_bad += 1
+            continue
+        if not font_safe(q + t + a) or not publishable({"quote": q, "title": t, "author": a}):
             dropped_bad += 1
             continue
         k = norm(q)
@@ -407,7 +554,8 @@ def main():
             # the phrase must be text the author actually wrote, otherwise the
             # page renders with no highlight
             ph = WS_RE.sub(" ", ph).strip()
-            if ph.lower() not in r["quote"].lower():
+            ph = actual_phrase(r["quote"], ph)
+            if not ph:
                 continue
             seen_pairs.add(key)
             extra.append({"time": tm, "timestring": ph,

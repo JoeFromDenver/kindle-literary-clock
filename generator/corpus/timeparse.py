@@ -173,13 +173,21 @@ def parse_times(text, allow_bare_hour=False):
     if not text:
         return []
     t = _norm(text)
+    # the archaic rewrite below preserves length, so spans taken from `t` map
+    # back onto `t0`, which is the text as the author wrote it
+    t0 = t
     cands = []  # (start, end, minute, phrase, tier)
 
     def push(a, b, minute, phrase, tier=1):
         if minute is not None and 0 <= minute < 1440:
-            cands.append((a, b, minute, phrase.strip(), tier))
+            cands.append((a, b, minute, t0[a:b].strip(), tier))
 
     t = RE_ARCHAIC.sub(lambda m: (m.group("b") + "-" + m.group("a")).ljust(len(m.group(0))), t)
+
+    # single separator only, so the rewrite keeps the string length and the
+    # spans still map back onto the original text
+    t = re.sub(r"\b(twenty|thirty|forty|fifty)[\s-]"
+               r"(one|two|three|four|five|six|seven|eight|nine)\b", r"\1-\2", t)
 
     for m in RE_MILITARY.finditer(t):
         push(m.start(), m.end(), int(m.group("h")) * 60 + int(m.group("m")), m.group(0), 2)
@@ -195,7 +203,10 @@ def parse_times(text, allow_bare_hour=False):
                 continue
             if not hint and not AT_PREP.search(t[max(0, m.start() - 24):m.start()]):
                 continue
-        push(m.start(), m.end(), _apply_ampm(h, hint) * 60 + mi, m.group(0), 2)
+        # a numeric 12:11 is noon unless the prose says otherwise; only the
+        # word "twelve" folds to midnight
+        hh = 12 if (h == 12 and not hint) else _apply_ampm(h, hint)
+        push(m.start(), m.end(), hh * 60 + mi, m.group(0), 2)
 
     for m in RE_HALFQ.finditer(t):
         q = m.group("q").lower()
@@ -206,7 +217,8 @@ def parse_times(text, allow_bare_hour=False):
         if "half" in q:
             hh, mi = h, 30
         elif re.search(r"\b(?:to|before|of)\b", m.group(0), re.I):
-            hh, mi = h - 1, 45
+            base = _apply_ampm(h, hint) if hint else (h % 24)
+            hh, mi = base - 1, 45
         else:
             hh, mi = h, 15
         push(m.start(), m.end(), (hh % 24) * 60 + mi, m.group(0), 2)
@@ -229,12 +241,17 @@ def parse_times(text, allow_bare_hour=False):
         if mi is None or h is None or mi > 59:
             continue
         # "34 to 20" and "ten to one" are ranges and odds unless the prose
-        # frames them as a clock reading
-        if not re.search(r"minutes?|mins?", m.group(0), re.I) and not hint:
+        # frames them as a clock reading. "eight past midnight" needs no cue:
+        # midnight and noon are unambiguous anchors.
+        anchored = re.search(r"midnight|noon|midday", m.group("h"), re.I)
+        if not anchored and not re.search(r"minutes?|mins?", m.group(0), re.I) and not hint:
             if not AT_PREP.search(t[max(0, m.start() - 24):m.start()]):
                 continue
         if re.search(r"\b(?:to|before|of)\b", m.group("dir"), re.I):
-            hh, mm = h - 1, 60 - mi
+            # "to twelve" counts back from 12, not from midnight, unless the
+            # prose says night
+            base = _apply_ampm(h, hint) if hint else (h % 24)
+            hh, mm = base - 1, 60 - mi
         else:
             hh, mm = h, mi
         push(m.start(), m.end(), (hh % 24) * 60 + mm, m.group(0), 2)
@@ -248,7 +265,10 @@ def parse_times(text, allow_bare_hour=False):
             if m.group("h").lower() in COMPOUND_TENS and m.group("m").lower() in COMPOUND_UNITS:
                 continue
         hint = _hint_near(t, m.start(), m.end())
-        push(m.start(), m.end(), _apply_ampm(h, hint) * 60 + mi, m.group(0), 2)
+        # a numeric 12:11 is noon unless the prose says otherwise; only the
+        # word "twelve" folds to midnight
+        hh = 12 if (h == 12 and not hint) else _apply_ampm(h, hint)
+        push(m.start(), m.end(), hh * 60 + mi, m.group(0), 2)
 
     for m in RE_CLOCK.finditer(t):
         h = _hour(m.group("h"))

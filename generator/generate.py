@@ -120,10 +120,14 @@ def find_phrase(text, phrase):
     i = text.lower().find(phrase.lower())
     if i >= 0:
         return (i, i + len(phrase))
-    words = [re.escape(w) for w in phrase.split() if w]
+    # normalise apostrophes on both sides: "six o'clock" against "six o’clock"
+    def flat(x):
+        return x.replace("\u2019", "'").replace("\u2018", "'").replace("\u02bc", "'")
+
+    words = [re.escape(w) for w in flat(phrase).split() if w]
     if not words:
         return None
-    m = re.compile(r"\W*".join(words), re.I).search(text)
+    m = re.compile(r"\W*".join(words), re.I).search(flat(text))
     return m.span() if m else None
 
 
