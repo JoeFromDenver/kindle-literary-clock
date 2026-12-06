@@ -48,8 +48,8 @@ HTML entities and `<br/>` all removed.
 
 | | consolidated | expanded |
 |---|---:|---:|
-| rows | 5751 | 32801 |
-| unique passages | 5139 | 32189 |
+| rows | 5751 | 32882 |
+| unique passages | 5139 | 32270 |
 | minutes covered | 1440/1440 | 1440/1440 |
 | quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 9 / 326 |
 | days before a repeat at one quote a minute | 4.0 | 22.8 |
@@ -83,56 +83,56 @@ named author, and the snippet is not front matter, a running head or a page numb
 > — *The Works of Rudyard Kipling: One Volume Edition*, Rudyard Kipling  
 > `00:00`
 
-> At 12.37, seven hundred and seventy pounds of TNT, packed into milk churns and placed in the Regence Café directly beneath the Government Secretariat, detonated.  
-> — *A Jealous God*, Simon Mawer  
-> `00:37`
+> They knew that, as regarded the Russian force, the odds against them were about twenty-four to one, and they also knew that Olga and her lieutenants would lose no time in increasing their navy to the utmost extent in their power in preparation for the war of extermination that was now inevitable.  
+> — *Olga Romanoff*, George Chetwynd Griffith  
+> `00:36`
 
-> It was ten past one and Becky was hoping that Dennis Prendergast was going to walk in the door any minute.  
-> — *One Wish*, Maria Duffy  
+> The next day Thea hurried through her luncheon at a German bakery and got back to the studio at ten minutes past one.  
+> — *The Song of the Lark*, Willa Cather  
 > `01:10`
 
-> Rusty had made his last transaction on Monday at 1:59 a.M.  
-> — *Ellery Queen's Mystery Magazine 1944-2009*, Anonymous  
+> For a few minutes there was a furious and indiscriminate mingling of bear, dogs, and man, then of a sudden the young Indian was seized from behind, dragged backward, and flung to the ground by one of two men clad in the green dress of foresters, who had just arrived on the scene.  
+> — *The Belt of Seven Totems: A Story of Massasoit*, Kirk Munroe  
 > `01:59`
 
-> At 2.37, and it's now exactly three or anyway two and a half minutes to two.  
-> — *The Complete Novels of Sinclair Lewis*, Sinclair Lewis  
+> Lou reads the digital alarm clock. — Not at 2:37. — Tomorrow.  
+> — *Purple America : a novel*, Rick Moody  
 > `02:37`
 
 > At 3:16 a.m. on November 8th, Gulliver takes the tenth call, but the caller isn’t interested in the chicken dinner Gulliver is giving away.  
 > — *The Tenth Caller*, Michael Bronte  
 > `03:16`
 
-> He dined with us; and at four o'clock Aunt Eliza graciously asked him to take a seat in the carriage with me, making some excuse for not going herself.  
-> — *Lemorne Versus Huell*, Elizabeth Stoddard  
+> By four o'clock we were riding toward the slopes of Buckskin, now only a few miles away, standing up higher and darker.  
+> — *The Last of the Plainsmen*, Zane Grey  
 > `04:00`
 
-> Before returning up The Mall to Buckingham Palace at 4:31.  
-> — *Visibility*, Boris Starling  
-> `04:31`
+> At Reig Bs Hayley’s cell phone vibrated at 4:32 Sunday morning and it wasn’t good news.  
+> — *Just desserts*, Barbara Bretton  
+> `04:32`
 
-> It was not a long job, and by a quarter after five Fred was back at Mac's room, accompanied by a messenger with the remodeled toboggan.  
-> — *Northern Diamonds*, Frank Lillie Pollock  
+> That afternoon as Miss Kalski was leaving the office at 5:15, on her way down the corridor she heard a typewriter clicking away in the empty, echoing editorial offices.  
+> — *A Collection of Stories, Reviews and Essays*, Willa Cather  
 > `05:15`
 
-> Becca and I pulled up in front of Annette’s house at 5:58 Sat-urday night.  
-> — *Daring Chloe : a Getaway Girls novel*, Laura Jensen Walker  
+> Two to six players compete to grab powerful groups and increase their wealth and power.  
+> — *Principia Discordia: Or How I Found Goddess and What I Did to Her When I Found Her*, Malaclypse (the Younger.)  
 > `05:58`
 
-> At half-past six the Zulu masses, without the smallest confusion, faced to their right, ran round in columns, and fell upon the face of the laager held by the 57th and 91st.  
-> — *The Young Colonists: A Story of the Zulu and Boer Wars*, G. A. (George Alfred) Henty  
+> In order to catch the Liverpool steamer at Douglas it was necessary to leave Port Erin at half-past six in the morning.  
+> — *Anna of the Five Towns*, Arnold Bennett  
 > `06:30`
 
-> """I'll pick you up at Galvin House at a quarter-past seven with the car."""  
-> — *Patricia Brent, Spinster*, Herbert George Jenkins  
+> It was about a quarter-past seven; the sailors resumed the business of washing down; the decks sparkled as the brine flashed along the planks, and the boatswain stimulated this sweetening process by the inspiriting language of the land of the slush-lamp.  
+> — *The Mate of the Good Ship York; Or, The Ship's Adventure*, William Clark Russell  
 > `07:15`
 
 > At five minutes to eight he presented himself at the railroad station, without his hat and shoes and minus the parcel in which all his purchases were wrapped.  
 > — *Round the World in Eighty Days*, Jules Verne  
 > `07:55`
 
-> One other institution found her regularly rebellious, and that was the pious reading which came punctually at half-past eight every morning.  
-> — *The Grey Wig: Stories and Novelettes*, Israel Zangwill  
+> But the day, as we say, has passed away, and it is about half-past eight o’clock in the evening, and quite dark, for the moon did not rise for an hour afterwards, when Mr. Lake might have been seen making his way towards Saint James’s Park.  
+> — *Varney the vampyre; or, the feast of blood*, Thomas Peckett Prest  
 > `08:30`
 
 > At last, at ten minutes past nine, the telegraph man appeared, as impassive as ever.  
@@ -143,34 +143,34 @@ named author, and the snippet is not front matter, a running head or a page numb
 > — *Miss or Mrs.?*, Wilkie Collins  
 > `09:50`
 
-> About half-past ten o’clock, as they were thus conversing, Israel’s acquaintance, the pretty chambermaid, rapped at the door, saying, with a titter, that a very rude gentleman in the passage of the court, desired to see Doctor Franklin.  
-> — *Israel Potter: His Fifty Years of Exile*, Herman Melville  
+> Heedless of my influenza, I rushed at once to the lower regions of the inn, saw the waiter into whose hands I had confided my packet at half-past ten o'clock yesterday morning, and asked what messenger had been charged with it.  
+> — *Birds of Prey*, M. E. (Mary Elizabeth) Braddon  
 > `10:30`
 
-> So No. 9 remained locked up and tenantless until a quarter past eleven, when Mr Maybury arrived home.  
-> — *Jim Mortimer*, R. S. Warren (Robert Stanley Warren) Bell  
+> All passed off well and quietly; the out-college men were gone, the lights were out, and the butler had locked the hall door by a quarter past eleven, and the Dean returned in peace to his own rooms.  
+> — *Tom Brown at Oxford*, Thomas Hughes  
 > `11:15`
 
-> They kept at it till noon, talking it over this way and that, and at last began to look at their watches.  
-> — *Growth of the Soil*, Knut Hamsun  
+> On the next day, the 1st of August, eighty miles farther, Michael Strogoff arrived at midday at the town of Spaskoe, and at two o’clock he halted at Pokrowskoe.  
+> — *Michael Strogoff; Or, The Courier of the Czar*, Jules Verne  
 > `12:00`
 
-> I was at the door of the concert hall at two-thirty in the afternoon, and found Mrs. Jamieson and Margaret and the young man already on the pavement, looking as if they had stood there for a considerable time.  
-> — *A Lame Dog's Diary*, S. (Sarah) Macnaughtan  
+> On Saturday at 14:30 Lucy replied: Yes, ‘existential dread’.  
+> — *Welcome to the working week*, Paul Vlitos  
 > `14:30`
 
-> At 4:21 p.m. in his usual ensemble of black sunglasses, black T-shirt, black duster, and black army boots.  
-> — *The Ghost That Ate Us*, Daniel Kraus  
-> `16:21`
+> At the Rock Springs-Sweetwater County Airport at 4:20 p.M., Central Time.  
+> — *Psychopath*, Keith R Ablow  
+> `16:20`
 
-> Hospital in Bridgton, where he was pronounced dead at 6:02 PM Saturday evening.  
-> — *Song of Susannah*, Stephen King  
-> `18:02`
+> At 6:01 p.m. they named their new son Galileo Mason Pruitt in honor of the great seventeenth-century astronomer Galileo Galilei.  
+> — *The Endlight Event*, John P. Cater  
+> `18:01`
 
-> “Nothing since he arrived home at 8:11 p.m. last night.  
-> — *Eurostorm*, Payne Harrison  
-> `20:11`
+> ALBION Posted by user JERRY on December 20 at 8:09 p.m.  
+> — *Second impact*, David Klass  
+> `20:09`
 
-> Posted by: philosophie / December 3 at 10:25 PM What'd I tell you?  
-> — *The cubicle next door*, Siri L Mitchell  
-> `22:25`
+> Chapter 15 The enemy of my enemy At 22.23 hours Hong Kong standard time We had crashed outside the blast radius, at Harbour City plaza.  
+> — *The Millennium Wars Alien Incursion*, Aaron J. Wallace  
+> `22:23`
