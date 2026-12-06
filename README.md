@@ -31,8 +31,8 @@ with your serial number and firmware. Both are in Settings, under Device Info,
 and the serial is also on the back of the case. The exact menu path varies by
 model, so [docs/jailbreak.md](docs/jailbreak.md) has a table for it.
 
-Follow the instructions the wizard sends provides because it stays up to date as Amazon patches
-things.
+Follow the instructions the wizard provides, because it stays up to date as
+Amazon patches things.
 
 Then come back here to our jailbreak guide which covers getting
 SSH onto your device. When you are done, `ssh root@<kindle-ip>` will let you control your Kindle directly over WiFi.

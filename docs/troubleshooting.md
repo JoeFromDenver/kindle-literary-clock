@@ -2,8 +2,8 @@
 
 ## The screen still shows the Kindle menu
 
-The clock stops the Kindle's interface about a minute after boot. If the menu is
-still there after two minutes, the boot job did not run.
+The clock stops the Kindle UI about a minute after boot. If the menu is
+still there after two minutes, our boot job didn't run.
 
 ```
 ssh root@<kindle-ip>
@@ -37,7 +37,7 @@ ls -l /mnt/us/timelit/tz/
 TZ=/mnt/us/timelit/tz/America/Denver date
 ```
 
-With no Wi-Fi the clock drifts. It syncs from Amazon when it is online.
+Without Wi-Fi the clock drifts. It syncs from Amazon when it's online.
 
 ## The clock is stuck on one page
 
@@ -69,8 +69,8 @@ minute.
 
 ## SSH stopped working
 
-The clock stops the Kindle's interface, not the network. Wi-Fi and sshd are
-separate services and stay up.
+The clock stops the Kindle UI, not the network. Wi-Fi and sshd are separate
+services and stay up.
 
 If SSH is dead, the Kindle is probably asleep or off the network. Press the power
 button, wait, and try again. The device does not answer ping, so test port 22

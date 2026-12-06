@@ -164,6 +164,43 @@ def layout(quote, phrase, size):
     return font_r, font_b, lines
 
 
+def attribution(title, author, maxw):
+    """Lay out the credit so it always fits, and the author stays whole.
+
+    One line if it fits. Otherwise the title on its own line and the author
+    below it. If the title is too long even for that, shrink the type until it
+    fits, and only wrap the title as a last resort. A title that breaks
+    mid-phrase reads as part of the author's name, which is the bug this
+    replaces.
+    """
+    sizes = list(range(ATTR_SIZE, 15, -2))
+    for size in sizes:
+        f = load_font(FONT_ITALIC, size, 400)
+        one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
+        if f.getlength(one) <= maxw:
+            return [one], size
+        if title:
+            head = "\u2014%s," % title
+            if f.getlength(head) <= maxw and f.getlength(author) <= maxw:
+                return [head, author], size
+
+    size = sizes[-1]
+    f = load_font(FONT_ITALIC, size, 400)
+    lines, cur = [], ""
+    for word in ("\u2014%s," % title).split():
+        trial = (cur + " " + word).strip()
+        if f.getlength(trial) <= maxw:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    lines.append(author)
+    return lines, size
+
+
 def render(quote, phrase, title, author, out_path):
     size = BODY_SIZE
     while size >= 34:
@@ -192,21 +229,15 @@ def render(quote, phrase, title, author, out_path):
         y += lh
 
     # attribution, right aligned, pinned to the bottom.
-    # Keep the author together: break after the title, never inside the name.
-    af = load_font(FONT_ITALIC, ATTR_SIZE, 400)
     maxw = W - 2 * MARGIN
-    one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
-    if af.getlength(one) <= maxw:
-        alines = [one]
-    elif title:
-        alines = ["\u2014%s," % title, author]
-    else:
-        alines = ["\u2014%s" % author]
-    ay = ATTR_BOTTOM - len(alines) * int(ATTR_SIZE * 1.25)
+    alines, asize = attribution(title, author, maxw)
+    af = load_font(FONT_ITALIC, asize, 400)
+    step = int(asize * 1.25)
+    ay = ATTR_BOTTOM - len(alines) * step
     for line in alines:
         lw = af.getlength(line)
         d.text((W - MARGIN - lw, ay), line, font=af, fill=ATTR_COLOR)
-        ay += int(ATTR_SIZE * 1.25)
+        ay += step
 
     # The panel has 16 grey levels, so quantising to 16 loses nothing on the
     # device and cuts the file by about a third.

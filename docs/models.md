@@ -27,7 +27,7 @@ the touch zones are Paperwhite-only. The clock itself works the same.
 
 **Getting SSH onto a Touch is harder than on a Paperwhite.** The Settings menu
 refuses the USBNetwork package on 5.3.7.3 even though the package lists the
-device, so it has to go on by hand. This is the route that worked:
+device, so it has to go on by hand. This is the route that worked for us:
 
 1. Jailbreak, then install the universal hotfix and run its booklet.
 2. KUAL is obsolete and will not launch on this firmware. Use a **scriptlet**

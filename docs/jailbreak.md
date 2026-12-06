@@ -1,7 +1,7 @@
 # Jailbreaking the Kindle and turning on SSH
 
-This is the only part of the project that is not reversible with a file copy.
-Read it once before you start.
+This is the only part you can't undo with a file copy. Read it once before you
+start.
 
 ## Start with the wizard, not with this page
 
@@ -42,12 +42,12 @@ D01200 is a Kindle Touch, D01100 a Kindle 4, EY21 a Paperwhite 1.
 
 ## Then get SSH onto it
 
-The jailbreak alone does not give you a shell. You need **USBNetwork**, which is
+The jailbreak alone doesn't give you a shell. You need **USBNetwork**, which is
 NiLuJe's package:
 
 [kindle-usbnet-0.22.N-r19297.tar.xz](https://storage.gra.cloud.ovh.net/v1/AUTH_2ac4bfee353948ec8ea7fd1710574097/mr-public/Touch/kindle-usbnet-0.22.N-r19297.tar.xz)
 
-It is a `.tar.xz`: on macOS `tar -xf file.tar.xz` works, on Windows 7-Zip opens
+It's a `.tar.xz`: on macOS `tar -xf file.tar.xz` works, on Windows 7-Zip opens
 it. Inside is `Update_usbnet_0.22.N_install_touch_pw.bin` for a Touch or
 Paperwhite, and a `pw2_and_up` variant for newer devices.
 
@@ -95,7 +95,7 @@ Then:
 ssh root@<kindle-ip>
 ```
 
-If SSH refuses the connection, the config edit did not take, or sshd has not
+If SSH refuses the connection, the config edit didn't take, or sshd hasn't
 started. Reboot and try again.
 
 ## The root password
@@ -124,7 +124,7 @@ the Touch was done.
 
 ## Undo
 
-The jailbreak itself is not removable without a factory reset. Everything this
+The jailbreak itself isn't removable without a factory reset. Everything this
 project installs is removable:
 
 ```
