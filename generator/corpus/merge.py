@@ -107,10 +107,11 @@ CTX = re.compile(
     r"|\d\s?[:.]\s?\d\d)", re.I)
 SELF_CTX = re.compile(r"(?:o'clock|clock|struck|strikes|a\.?m\.?|p\.?m\.?|midnight|noon|midday)", re.I)
 
+# "hell" and "damn" are too common in ordinary prose to flag; keep the words
+# that would actually raise an eyebrow on a shelf
 PROFANITY = re.compile(
-    r"\b(?:fuck\w*|shit\w*|cunt\w*|bastard\w*|bitch\w*|arse\w*|asshole\w*|"
-    r"damn\w*|hell|piss\w*|cock\w*|prick\w*|whore\w*|slut\w*|tits?\b|"
-    r"nigg\w*|bugger\w*|bollocks)\b", re.I)
+    r"\b(?:fuck\w*|shit\w*|cunt\w*|bastard\w*|bitch\w*|asshole\w*|"
+    r"cock\w*|prick\w*|whore\w*|slut\w*|tits?\b|nigg\w*|bollocks)\b", re.I)
 
 # a hyphen that joins two lowercase fragments is usually a line-break artifact
 HYPHEN_ARTIFACT = re.compile(r"\b[a-z]{2,}-[a-z]{2,}\b")

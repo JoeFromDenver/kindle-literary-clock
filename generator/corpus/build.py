@@ -110,7 +110,8 @@ def load_pipe_lines(path, flag_col=5):
                 continue
             if len(parts) > 6:
                 parts = parts[:2] + ["|".join(parts[2:-3])] + parts[-3:]
-            flag = norm_flag(parts[flag_col]) if len(parts) > flag_col else "unknown"
+            flag = (norm_flag(parts[flag_col])
+                    if flag_col is not None and len(parts) > flag_col else "unknown")
             out.append({"time": parts[0], "timestring": parts[1], "quote": parts[2],
                         "title": parts[3], "author": parts[4], "flag": flag})
     return out
@@ -174,8 +175,11 @@ def sources():
             "|", ("time", "timestring", "quote", "title", "author"), True, flag_col="flag")),
         ("jasperchong", lambda: load_pipe_lines(
             os.path.join(SRC, "jasperchong/litclock_annotated.csv"))),
+        # kapoorankush's YES/NO column is not a safety flag: 1,304 quotes the
+        # base marks sfw carry "NO"
         ("kapoorankush", lambda: load_pipe_lines(
-            os.path.join(SRC, "kapoorankush/image-gen/litclock_annotated.csv"))),
+            os.path.join(SRC, "kapoorankush/image-gen/litclock_annotated.csv"),
+            flag_col=None)),
         ("rfnajera", lambda: load_pipe_lines(
             os.path.join(SRC, "rfnajera/litclock_annotated_improved.csv"))),
         ("colmak", lambda: load_delimited(
