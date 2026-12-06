@@ -57,7 +57,7 @@ ssh root@<kindle-ip>
 sh /mnt/us/kindle-clock/install.sh
 ```
 
-It prints what it does and backs up anything it replaces. Safe to run twice.
+It prints what it does and backs up anything it replaces.
 
 ### 4. Reboot
 
@@ -65,8 +65,7 @@ It prints what it does and backs up anything it replaces. Safe to run twice.
 reboot
 ```
 
-About a minute after boot the screen clears and the clock takes over. No book to
-open, no menu.
+About a minute after boot the screen clears and the clock takes over.
 
 ## Settings
 
@@ -95,7 +94,7 @@ at it.
 
 ## Touch
 
-The touchscreen works once the framework is stopped.
+If your Kindle has one, there are a few controls.
 
 | Where | What it does |
 |---|---|
@@ -129,7 +128,7 @@ stay in `/mnt/us/timelit`. Delete that folder to remove everything.
 
 ## Making your own pages
 
-The pages come from a quote corpus. You can change the quotes, the type, or the
+The pages come from a our research and the referenced work of others. You can change the quotes, the type, or the
 whole look. The generator runs on your computer and needs Python 3 and Pillow.
 
 ```
@@ -154,29 +153,18 @@ Options:
 --limit 20                   stop after 20 pages
 ```
 
-`data/litclock_annotated.csv` is the shared corpus: 3626 quotes covering 1432 of
-the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes. Eight fill the
-minutes the corpus cannot cover; the other twelve add pages across the day. It
-loads automatically.
+`data/litclock_annotated.csv` is the starting library: 3626 quotes covering 1432 of
+the 1440 minutes. `data/herbert.csv` adds 20 Frank Herbert quotes. 
 
 The generator prefers a quote that names a time over one that names a period.
-Seven pages still use a period phrase, all Herbert, because no exact-time quote
-exists for those minutes.
 
-The release holds every quote: 3646 pages. For a lighter set, one page per
-minute:
+For a lighter set, one page per minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
 ```
 
 That is 1440 pages and about 47 MB instead of 120 MB.
-
-A Frank Herbert clock is one command:
-
-```
-python3 generate.py --author "Frank Herbert" --out ../images
-```
 
 To add your own quotes, write a file in the same format and pass it with
 `--extra`:
@@ -187,8 +175,7 @@ HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 
 ## How it works
 
-- `/etc/init/kindle_clock.conf` is an upstart job. It starts the clock when the
-  Kindle userland is up and restarts it if it dies.
+- `/etc/init/kindle_clock.conf` starts the clock when the Kindle boots up and restarts it if it dies.
 - `clock.sh` waits for the USB partition and the framework, stops the framework
   and X, sets the frontlight, clears the screen, and loops.
 - `timelit.sh` runs once a minute. It works out the minute, picks a page, and
