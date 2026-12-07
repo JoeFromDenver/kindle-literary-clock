@@ -48,8 +48,8 @@ HTML entities and `<br/>` all removed.
 
 | | consolidated | expanded |
 |---|---:|---:|
-| rows | 5745 | 30823 |
-| unique passages | 5133 | 28245 |
+| rows | 5745 | 30800 |
+| unique passages | 5133 | 28221 |
 | minutes covered | 1440/1440 | 1440/1440 |
 | quotes per minute (min / median / max) | 1 / 3 / 76 | 1 / 8 / 415 |
 | days before a repeat at one quote a minute | 4.0 | 21.4 |
@@ -83,94 +83,94 @@ named author, and the snippet is not front matter, a running head or a page numb
 > — *The Works of Rudyard Kipling: One Volume Edition*, Rudyard Kipling  
 > `00:00`
 
-> I'll see you in my room at the hotel at a quarter to one.  
-> — *The Regent*, Arnold Bennett  
+> Next morning, heavily laden with my parasol, a biscuit or two in my bag, my _Sense and Sensibility_ and a rug in my arms, I set off very early for Wanderslore, having arranged with Mrs Bowater over night that she should meet me under my beech at a quarter to one.  
+> — *Memoirs of a Midget*, Walter De la Mare  
 > `00:45`
 
-> They arrived at Jacques Perly’s building at 1:27 exactly.  
-> — *What's so funny?*, Donald E Westlake  
+> I reached the Beacon Street Hotel at 1:27, twelve minutes late.  
+> — *Five days*, Douglas Kennedy  
 > `01:27`
 
-> At 2:04, which is nowhere near the time of his disappearance.  
-> — *Kenzie Book 2: A Mother's Fury*, Marilee Worrell  
+> Somebody sent it at 2:04 — if not Kirk, then the killer.  
+> — *Cat's claw*, Susan Wittig Albert  
 > `02:04`
 
-> At 2:50 in the morning, we were still rolling around in the bed.  
-> — *Timeskipper*, Stefano Benni  
+> The flight departed at 2:50, so the trio had a few hours to kill.  
+> — *Snow on the carpet*, River Banks  
 > `02:50`
 
-> He was therefore compelled to give it up, at least for that night, and about half-past three in the morning he lay down to rest a few minutes, as he was to be called by Stewart to relieve the watch at four o'clock.  
-> — *The Lonely Island: The Refuge of the Mutineers*, R. M. (Robert Michael) Ballantyne  
+> By half past three o'clock, several of the princes and the Royal Council had entered the building, and were conducted at once to a large hall on the ground floor, where every thing was dark and sombre as the occasion of the meeting.  
+> — *Agnes Sorel: A Novel*, G. P. R. (George Payne Rainsford) James  
 > `03:30`
 
-> And now, at 4:13 in the morning, he feels the same way.  
-> — *You remind me of me : a novel*, Dan Chaon  
-> `04:13`
+> The clock itself had wound down and finally stopped at 4.14 a.m. - The clock found in a suspect portmanteau at Paddington Station was still ticking merrily away.  
+> — *Dead Loss*, Joan Lock  
+> `04:14`
 
-> The junket “set” and the cream whipped in spite of the anxiety of Mrs. Bryant, and at ten minutes to five both were on the ice, and the cherries were on a plate with a fork near by to place them on their setting of whipped cream at the proper moment.  
-> — *Not Under the Law*, Grace Livingston Hill  
+> There was plenty of time if the man hurried, even if it took him ten minutes, for the train did not leave the Junction till ten minutes of five and it was just as well that she should not get there till train time, lest someone might see her.  
+> — *Tomorrow about this time*, Grace Livingston Hill  
 > `04:50`
 
-> Aaron was to leave the house at half-past five; but before he went Susan should be called down.  
-> — *The Courtship of Susan Bell*, Anthony Trollope  
+> The next morning chocolate was brought to the boys at half-past five, after which they dressed, and mounting the mustangs awaiting their pleasure in the courtyard, went off for a morning canter.  
+> — *The Valiant Runaways*, Gertrude Franklin Horn Atherton  
 > `05:30`
 
-> Gasman were set up to sneak onto — a freight plane at 6:10 a.m.  
-> — *Saving the world and other extreme sports : a Maximum Ride novel*, James Patterson  
+> Googe Emma awoke with a start at 6:10 on Saturday morning.  
+> — *Dreams of Amelia : a novel*, E. Louise Jaques  
 > `06:10`
 
-> I'll put these troutses on now which ought to have been on at ten minutes to seven, and I'll cook 'em, and cook 'em and cook 'em till I drop fainting on my own kitchen carpet and till they're nasty black cinders that will serve him right.  
-> — *The Happy Warrior*, A. S. M. (Arthur Stuart-Menteth) Hutchinson  
+> Go again to Kingston Heights, corner West and Dwight streets, reaching there by 6:50.  
+> — *A Court of Inquiry*, Grace S. (Grace Smith) Richmond  
 > `06:50`
 
-> “They were in a hurry,” I replied, with a smile, when I saw that the great man did not comprehend the strategy of the battalion, “My orders from Major Tommy were to start at seven o’clock; and I set them down on the wharf at the Springs at half past seven.”  
-> — *Lightning Express*, Oliver Optic  
+> At half-past seven o’clock the people who had come to see the show began to arrive.  
+> — *Neka, the boy conjuror*, Edward Stratemeyer  
 > `07:30`
 
-> At 8.01 Tanith had slowed down and was wondering desperately if she dared risk another attempt to pass through Amesbury.  
-> — *The Devil Rides Out*, Dennis Wheatley  
+> At 8:01 students whose last names begin with the letters A to F are to be excused from their English classes, on the first floor only, to report to the stage of the auditorium.  
+> — *Scratch Where It Itches*, Tony Rotondo  
 > `08:01`
 
-> The valet had no reason to suppose that Lord Argentine had seen him, and though his master rarely kept late hours, thought little of the occurrence till the next morning, when he knocked at the bedroom door at a quarter to nine as usual.  
-> — *The Great God Pan*, Arthur Machen  
+> At a quarter of nine, just as Augustus finished putting the last touch to an already perfect table, the Colonel made his appearance at The Greenbush, a pasteboard box containing a dozen boutonnieres under his arm.  
+> — *Flamsted quarries*, Mary E. (Mary Ella) Waller  
 > `08:45`
 
-> At half past nine o'clock, another exhibition was given in an enclosed building, to which an extra admission fee was charged.  
-> — *Up The Baltic; Or, Young America in Norway, Sweden, and Denmark*, Oliver Optic  
+> The schools, you see, had not yet reopened, and urchins played under our windows till half-past nine or ten o'clock at night.  
+> — *The Debit Account*, Oliver Onions  
 > `09:30`
 
-> "I will come over for a minute about ten o'clock," he added, "to make sure that Miss Birch is resting as quietly as we can hope for to-night."  
-> — *The Second Violin*, Grace S. (Grace Smith) Richmond  
+> Well, never mind, I can tell him to-morrow, and about ten o'clock the orange-colored ribbon may flutter from my window, and Count d'Entragues will be so rejoiced!  
+> — *The Youth of the Great Elector*, L. (Luise) Mühlbach  
 > `10:00`
 
-> It had been arranged by Hurley that the whistle of the hoisting engine at the Great Hope should be blown at a quarter to eleven and again at five minutes of the hour.  
-> — *The Heart of Canyon Pass*, Thomas K Holmes  
+> She bade him good-night, sent the maid to bed, and then occupied herself until a quarter to eleven in household matters.  
+> — *Round the Fire Stories*, Arthur Conan Doyle  
 > `10:45`
 
-> From eight o’clock in the morning until about half-past eleven Monica Tyrell suffered from her nerves, and suffered so terribly that these hours were—agonizing, simply.  
-> — *Bliss, and other stories*, Katherine Mansfield  
+> At half-past eleven by the clock the minister of the Cameronian Kirk sat down beside this daughter of an Erastian Establishment.  
+> — *The Stickit Minister's Wooing, and Other Galloway Stories*, S. R. (Samuel Rutherford) Crockett  
 > `11:30`
 
-> It was one o'clock that night before exhausted nature refused another draft upon its energies.  
-> — *Lizzy Glenn; Or, The Trials of a Seamstress*, T. S. (Timothy Shay) Arthur  
+> "I guess you're satisfied now that the clock never struck thirteen," Louise teased as the car fairly leaped forward.  
+> — *The Clock Strikes Thirteen*, Mildred A. (Mildred Augustine) Wirt  
 > `13:00`
 
-> At three o'clock in the afternoon the party broke up, with one last toast to the success of our friend's undertaking.  
-> — *A tight squeeze*, William Staats  
+> Stephen rowed her across in the boat, and promised to come over again to row her back about three o'clock in the afternoon.  
+> — *Her kingdom*, Amy Le Feuvre  
 > `15:00`
 
 > At Geneva’s Cointrin Airport on schedule at 16:45 local time.  
 > — *Rules of betrayal*, Christopher Reich  
 > `16:45`
 
-> Lynbrook in about 34 minutes and was due to arrive at 6:29 pm.  
-> — *CN (cyanide)*, Maurice Thompson  
+> The plane touched down at Heathrow at 6:29 p.m., on schedule.  
+> — *The doomsday conspiracy*, Sidney Sheldon  
 > `18:29`
 
-> Therefore the little household was commanded to retire especially early, and by half-past eight that night every light in Remote, save that of the fires, was extinguished; and the whole family were, as Robina would have put it, "safely bedded."  
-> — *Miss Esperance and Mr Wycherly*, L. Allen (Lizzie Allen) Harker  
+> They all sat down without ceremony--old Materne to the right of Jean-Claude, Catherine Lefevre to the left; and from that time the clatter of spoons and forks and the gurgling of the bottles took the place of conversation till half-past eight in the evening.  
+> — *The Invasion of France in 1814*, Erckmann-Chatrian  
 > `20:30`
 
-> The pleasant hours flew fast till about half past ten in the evening, when one of the company pulled out a pack of cards and flung it on the table where Mara Moor was sitting.  
-> — *Stories Worth Rereading*, Various  
+> She committed at half-past ten at night knew that Mrs. Harlowe's when Ann Upcott in the Treasure bedroom was to be opened and Room heard the sound of a examined.  
+> — *The House of the Arrow*, A. E. W. (Alfred Edward Woodley) Mason  
 > `22:30`

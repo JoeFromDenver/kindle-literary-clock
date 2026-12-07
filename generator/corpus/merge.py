@@ -333,6 +333,10 @@ GARBAGE = {"?", "-", "--", "n/a", "na", "none", "null", "unknown", "untitled", "
 # "Science Wonder Stories v01n02 (Jul 1929) (unknown-DPP) c2c" is a scan, not a book
 SCAN_TITLE = re.compile(r"(?:\bv\d+n\d+\b|\(\d{4}-\d{2}|\bc2c\b|\(unknown-|"
                         r"\bDPP\b|\bDarwin-IA\b|\bIA\b\))")
+# "Project Gutenberg Compilation of Short Stories by Chekhov" is a container,
+# not a title a reader would recognise
+BOILER_TITLE = re.compile(r"^project gutenberg|\bcomplete works of\b|"
+                          r"\bcompilation of\b", re.I)
 
 
 def publishable(row):
@@ -342,13 +346,24 @@ def publishable(row):
         return False
     if t.strip().lower() in GARBAGE or a.strip().lower() in GARBAGE:
         return False
-    if len(t.strip()) < 2 or len(a.strip()) < 2:
+    if not t.strip() or not a.strip():
         return False
     if norm(t) == norm(a):
         return False
-    if SCAN_TITLE.search(t):
+    if SCAN_TITLE.search(t) or BOILER_TITLE.search(t):
         return False
     return True
+
+
+def load_provenance_fixes():
+    """Author corrections resolved against Open Library, keyed title|author."""
+    path = os.path.join(HERE, "provenance_fix.json")
+    if not os.path.exists(path):
+        return {}
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def load_corpus():
@@ -399,7 +414,14 @@ def main():
     original = [(r["time"], r) for r in corpus]
     repaired = []
     refiled = dropped_notime = 0
+    fixes = load_provenance_fixes()
     for r in corpus:
+        fx = fixes.get("%s|%s" % (r["title"], r["author"]))
+        if fx:
+            if fx.get("author") is None:
+                dropped_notime += 1
+                continue
+            r["author"] = fx["author"]
         r["quote"] = fix_encoding(r["quote"])
         r["title"] = fix_encoding(r["title"])
         r["author"] = fix_encoding(r["author"])
@@ -469,6 +491,12 @@ def main():
         q = fix_encoding(clean(r.get("quote", "")).replace("|", "/"))
         t = fix_encoding(clean_title(clean(r.get("title", "")).replace("|", "/")))
         a = fix_encoding(clean_author(clean(r.get("author", "")).replace("|", "/")))
+        fx = fixes.get("%s|%s" % (t, a))
+        if fx:
+            if fx.get("author") is None:
+                dropped_bad += 1
+                continue
+            a = fx["author"]
         tm = r.get("time", "")
         if not q or not t or not re.fullmatch(r"\d\d:\d\d", tm or ""):
             dropped_bad += 1
