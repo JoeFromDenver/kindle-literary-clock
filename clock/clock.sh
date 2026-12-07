@@ -14,6 +14,7 @@ CONF=/mnt/us/timelit/clock.conf
 : "${FL_INTENSITY_BATTERY:=0}"
 : "${START_DELAY:=0}"
 : "${TZFILE:=/mnt/us/timelit/tz/America_Denver}"
+: "${SPLASH:=/mnt/us/timelit/splash.png}"
 : "${NIGHTLIGHT:=0}"
 : "${NIGHT_START:=2200}"
 : "${NIGHT_END:=0600}"
@@ -21,11 +22,18 @@ CONF=/mnt/us/timelit/clock.conf
 PIDFILE=/mnt/us/timelit/clock.pid
 
 # One instance only. A second copy would fight the first for the framebuffer.
+# The PID alone is not enough: PIDs are reused, and a stale file that lands on
+# a live process (fsp, for one) makes every respawn exit immediately until
+# upstart gives up.
 if [ -f "$PIDFILE" ]; then
 	old=$(cat "$PIDFILE" 2>/dev/null)
 	if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
-		echo "clock already running as pid $old"
-		exit 0
+		case "$(tr '\0' ' ' < "/proc/$old/cmdline" 2>/dev/null)" in
+		*clock.sh*)
+			echo "clock already running as pid $old"
+			exit 0
+			;;
+		esac
 	fi
 fi
 echo $$ > "$PIDFILE"
@@ -46,12 +54,19 @@ done
 # Wait for the framework, then stop it and the X session under it. Otherwise
 # the home screen or the boot splash draws over the clock, and a book has to be
 # opened to get a blank page.
-i=0
-while [ $i -lt 60 ]; do
-	/sbin/initctl status framework 2>/dev/null | grep -q start/running && break
-	sleep 1
-	i=$((i+1))
-done
+#
+# The Lit Clock scriptlet stops the framework itself and leaves a flag, so a
+# return from Kindle mode does not sit through the full wait.
+if [ -f /mnt/us/timelit/framework-stopped ]; then
+	rm -f /mnt/us/timelit/framework-stopped
+else
+	i=0
+	while [ $i -lt 60 ]; do
+		/sbin/initctl status framework 2>/dev/null | grep -q start/running && break
+		sleep 1
+		i=$((i+1))
+	done
+fi
 /sbin/initctl status framework 2>/dev/null | grep -q start/running && /sbin/stop framework >/dev/null 2>&1
 /sbin/initctl status x 2>/dev/null | grep -q start/running && /sbin/stop x >/dev/null 2>&1
 sleep 2
@@ -60,9 +75,18 @@ sleep 2
 lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
 eips -c
 
+# Show the splash while the first page renders, so a return from Kindle mode is
+# not a blank screen.
+[ -f "$SPLASH" ] && eips -f -g "$SPLASH"
+
 # Touch zones. The framework is stopped, so the touchscreen is free. The PID
-# file in touch.py keeps a restart from starting a second reader.
-if [ -f /mnt/us/timelit/touch.py ]; then
+# file in the reader keeps a restart from starting a second one. touch.sh
+# handles every model we have tested and is the default; touch.py is the older
+# Python reader, kept as a fallback for a device where the shell one misbehaves.
+if [ -f /mnt/us/timelit/touch.sh ]; then
+	echo "$(date +%s) starting touch.sh" >> /mnt/us/timelit/clock.log
+	(sh /mnt/us/timelit/touch.sh >> /mnt/us/timelit/clock.log 2>&1 &)
+elif [ -f /mnt/us/timelit/touch.py ] && [ -x /usr/bin/python ]; then
 	(python /mnt/us/timelit/touch.py >/dev/null 2>&1 &)
 fi
 
@@ -142,6 +166,7 @@ while :; do
 		(/usr/bin/ntpd -q >/dev/null 2>&1 &)
 	fi
 
-	/mnt/us/timelit/timelit.sh
+	# The status page pauses the clock, so the next tick does not draw over it.
+	[ -f /mnt/us/timelit/paused ] || /mnt/us/timelit/timelit.sh
 	sleep 55
 done

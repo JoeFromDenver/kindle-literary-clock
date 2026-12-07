@@ -1,0 +1,30 @@
+# The Princess Bride, William Goldman (1973). Short quotations, attributed,
+# for the literary clock.
+#
+# Format: HH:MM|time phrase|quote|title|author|flags
+#
+# Goldman names a clock time only three times in the book, and the main corpus
+# already carries all three (05:41, 05:50, 08:23/08:24). Everything below is a
+# period quote: the phrase names the part of the day, and the minute is a
+# representative point inside it, the same convention as herbert.csv.
+#
+# Wording follows the novel and the 1987 screenplay, which Goldman wrote. Check
+# each line against Christy's copy before this ships; the film and the book
+# differ in small ways and she will notice.
+
+06:30|morning|Good night, Westley. Good work. Sleep well. I'll most likely kill you in the morning.|The Princess Bride|William Goldman|period
+07:15|morning|Inconceivable!|The Princess Bride|William Goldman|period
+09:40|morning|You keep using that word. I do not think it means what you think it means.|The Princess Bride|William Goldman|period
+11:20|late morning|Never go in against a Sicilian when death is on the line!|The Princess Bride|William Goldman|period
+12:30|noon|Anybody want a peanut?|The Princess Bride|William Goldman|period
+13:45|early afternoon|You fell victim to one of the classic blunders! The most famous is never get involved in a land war in Asia.|The Princess Bride|William Goldman|period
+15:10|afternoon|There's not a lot of money in revenge.|The Princess Bride|William Goldman|period
+16:30|late afternoon|We'll never survive. -- Nonsense. You're only saying that because no one ever has.|The Princess Bride|William Goldman|period
+17:45|evening|Get used to disappointment.|The Princess Bride|William Goldman|period
+18:30|evening|Life is pain, Highness. Anyone who says differently is selling something.|The Princess Bride|William Goldman|period
+19:15|evening|As you wish.|The Princess Bride|William Goldman|period
+20:00|evening|Mawwage. Mawwage is what bwings us togeva today.|The Princess Bride|William Goldman|period
+20:45|evening|Sonny, true love is the greatest thing in the world. Except for a nice MLT.|The Princess Bride|William Goldman|period
+21:30|night|Death cannot stop true love. All it can do is delay it for a while.|The Princess Bride|William Goldman|period
+22:15|night|I'm not a witch, I'm your wife!|The Princess Bride|William Goldman|period
+23:00|night|Have fun storming the castle!|The Princess Bride|William Goldman|period

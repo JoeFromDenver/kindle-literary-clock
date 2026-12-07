@@ -44,7 +44,7 @@ say "installing from $SRC"
 # --- 1. the clock ---------------------------------------------------------
 say "installing the clock"
 mkdir -p /mnt/us/timelit/tz /mnt/us/timelit/images/metadata
-for f in timelit.sh clock.sh touch.py; do
+for f in timelit.sh clock.sh touch.py touch.sh status.sh settings.sh litclock-run.sh; do
 	if [ -f "/mnt/us/timelit/$f" ]; then
 		cp "/mnt/us/timelit/$f" "/mnt/us/timelit/$f.bak-$STAMP"
 	fi
@@ -61,6 +61,28 @@ chmod 644 "$CONF"
 # Every zone file we ship, so the timezone can be changed later by editing
 # clock.conf alone.
 cp -R "$SRC/clock/tz/." /mnt/us/timelit/tz/
+
+# The splash the clock draws while a page renders, and on the way back from
+# Kindle mode. It is per panel, so it comes from the image set.
+if [ -f "$SRC/images/$PANEL/splash.png" ]; then
+	cp "$SRC/images/$PANEL/splash.png" /mnt/us/timelit/splash.png
+fi
+
+# The way back from Kindle mode. A .sh in documents is indexed as a book and
+# runs as root when tapped, which is how the clock gets the screen back without
+# a reboot. That needs SH_Integration, which the universal hotfix installs; a
+# device without it (the Paperwhite 1 here) gets a KUAL extension instead.
+mkdir -p /mnt/us/documents
+cp "$SRC/clock/litclock.sh" "/mnt/us/documents/Lit Clock.sh"
+chmod 755 "/mnt/us/documents/Lit Clock.sh"
+
+if [ -d /mnt/us/extensions ]; then
+	mkdir -p /mnt/us/extensions/litclock
+	cp "$SRC/clock/litclock.sh" /mnt/us/extensions/litclock/litclock.sh
+	cp "$SRC/clock/kual-menu.json" /mnt/us/extensions/litclock/menu.json
+	cp "$SRC/clock/kual-config.xml" /mnt/us/extensions/litclock/config.xml
+	chmod 755 /mnt/us/extensions/litclock/litclock.sh
+fi
 
 # --- 2. the pages ---------------------------------------------------------
 # The pages are drawn at the panel's native size, so the set has to match the

@@ -89,9 +89,22 @@ Edit `/mnt/us/timelit/clock.conf` over SSH, then reboot.
 | `REFRESH_EVERY` | `5` | Full e-ink refresh every N pages, which clears ghosting. |
 | `TZFILE` | `America/Denver` | Which timezone file to use. |
 | `START_DELAY` | `0` | Seconds to wait before taking the screen at boot. |
+| `SPLASH` | `/mnt/us/timelit/splash.png` | Image drawn while a page renders and on the way back from Kindle mode. Point it at any PNG that matches the panel, or at `/dev/null` to skip it. |
 
 The frontlight is off between 22:00 and 06:00, so the clock does not glow in a
 dark room. A tap on the top strip overrides that until the next window.
+
+The splash is the easiest thing to personalise. `generator/make_splash.py`
+renders one at the right size:
+
+```
+python3 make_splash.py 758 1024 splash.png potter
+python3 make_splash.py 600 800  splash.png princess
+```
+
+Copy the result to `/mnt/us/timelit/splash.png`, or anywhere else and point
+`SPLASH` at it. The size has to match the panel, because `eips` draws it at the
+top left with no scaling.
 
 The installer also asks for your timezone: a menu of regions and cities, 65 zones
 in total. To change it later, edit `TZFILE` and reboot, or run `install.sh` again.
@@ -103,17 +116,32 @@ at it.
 
 If your Kindle has a touchscreen, there are a few controls.
 
-| Where | What it does |
+| Gesture | What it does |
 |---|---|
-| Top strip, about the top inch | Toggle the frontlight |
-| Left third | Previous quote for this minute |
-| Right third | Next quote for this minute |
-| Middle | Nothing, so a pocket tap is harmless |
+| Hold 3 s anywhere | Status page: Wi-Fi, signal, address, battery, uptime |
+| Tap the top zone on the status page | Back to the clock |
+| Tap the bottom zone on the status page | Hand the screen to the Kindle menu |
+| Tap the top strip | Frontlight on or off (Paperwhite only) |
+| Tap the left third | Previous quote for this minute |
+| Tap the right third | Next quote for this minute |
 
-A press longer than a second is ignored, so a resting finger changes nothing. The
-frontlight row only applies to a Paperwhite. The zones are in `clock/touch.py`.
+The status page opens while your finger is still down, so the screen changing is
+the signal to let go. Both zones flash black before they act, because an e-ink
+panel cannot animate and a tap with no feedback looks like nothing happened.
+
+The reader is `clock/touch.sh`. It handles every model we have tested, and
+[docs/touch.md](docs/touch.md) explains what differs between them and how to add
+a new one.
 
 ## Getting the Kindle menu back
+
+Hold for three seconds, then tap the bottom zone. The clock stops, the Kindle
+menu starts, and you can change Wi-Fi or read a book.
+
+To come back, tap **Lit Clock**: in the library on a Kindle Touch, or in KUAL on
+a Paperwhite 1. The clock returns with the splash, and the menu stops.
+
+If you would rather do it over SSH:
 
 ```
 ssh root@<kindle-ip>
@@ -161,20 +189,21 @@ Options:
 --limit 20                   stop after 20 pages
 ```
 
-`data/litclock_annotated.csv` is the starting library: 3626 quotes covering 1432
-of the 1440 minutes in a day. `data/herbert.csv` adds 20 Frank Herbert quotes,
-because I'm a lifelong fan.
+`data/litclock_annotated.csv` is the starting library: 30,800 quotes covering all
+1440 minutes of the day, consolidated from eight community collections and
+deduplicated. `data/herbert.csv` adds 20 Frank Herbert quotes, because I'm a
+lifelong fan. `data/princess_bride.csv` adds 16 from *The Princess Bride*.
 
 The generator prefers a quote that names a time over one that names a period.
 
-The full library contains 3646 pages of quotes. For a lighter set, you can limit
-yourself to one page per minute:
+The full library is about 30,500 pages once the nsfw rows are skipped. For a
+lighter set, you can limit yourself to one page per minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
 ```
 
-1440 pages is about 47 MB instead of 120 MB for the full library.
+1440 pages is about 47 MB instead of about 1 GB for the full library.
 
 To add your own quotes, write a file in the same format and pass it with
 `--extra`:
@@ -182,6 +211,33 @@ To add your own quotes, write a file in the same format and pass it with
 ```
 HH:MM|the phrase to bold|the quote|Book Title|Author|optional tags
 ```
+
+## The splash
+
+The clock draws a splash while a page renders and on the way back from the Kindle
+menu. It is a PNG the size of your panel, and `SPLASH` in `clock.conf` points at
+it.
+
+`generator/make_splash.py` renders one:
+
+```
+python3 make_splash.py 758 1024 splash.png
+python3 make_splash.py 600 800  splash.png --ornament clock
+```
+
+The text is all arguments, so a personal one never has to live in the repo:
+
+```
+python3 make_splash.py 758 1024 mine.png \
+    --line "Mischief managed." \
+    --names "JOE & RICHELLE" \
+    --footer "I solemnly swear that I am up to no good." \
+    --ornament hallows
+```
+
+Ornaments are `none`, `clock` and `hallows`. Copy the result to
+`/mnt/us/timelit/splash.png`, or anywhere else and point `SPLASH` at it. The size
+has to match the panel, because `eips` draws it at the top left with no scaling.
 
 ## Where the quotes come from
 

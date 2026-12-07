@@ -1,0 +1,14 @@
+{
+	"items": [
+		{
+			"name": "Lit Clock",
+			"priority": 1,
+			"action": "./litclock.sh",
+			"params": "",
+			"exitmenu": true,
+			"refresh": false,
+			"status": false,
+			"internal": "status Return to the clock"
+		}
+	]
+}
