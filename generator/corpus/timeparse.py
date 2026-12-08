@@ -87,12 +87,16 @@ RE_STRIKE2 = re.compile(
 RE_LACKS = re.compile(
     r"\b(?:lacks|wants|wanting)\s+(?:\w+\s+){0,2}(?:of\s+)?"
     r"(?P<h>\d{1,2}|" + HOUR_ALT + r")\b", re.I)
+RE_OH = re.compile(
+    r"\b(?P<h>" + HOUR_ALT + r")\s+oh[\s-]?"
+    r"(?P<m>one|two|three|four|five|six|seven|eight|nine)\b", re.I)
 RE_MIDNIGHT = re.compile(r"\bmidnight\b", re.I)
 RE_NOON = re.compile(r"\b(?:noon|midday|mid-day)\b(?!-)", re.I)
 RE_BARE_HOUR = re.compile(r"\b(?P<h>" + HOUR_ALT + r")\b", re.I)
 
 AT_PREP = re.compile(r"\b(?:at|about|around|by|until|till|towards|toward|past|after|"
-                     r"before|near|shortly\s+after|shortly\s+before|read|reads|"
+                     r"before|near|shortly\s+after|shortly\s+before|least|most|"
+                     r"read|reads|"
                      r"showed|shows|said|says|marked|marks|struck|strikes|"
                      r"showing|reading|clock|watch)\s*$", re.I)
 
@@ -150,7 +154,7 @@ def _hint_near(text, start, end, window=45):
     return None
 
 
-def _anchor_hour(tok, hint):
+def _anchor_hour(tok, hint, allow_24=False):
     """Hour for a 'past/to X' phrase. midnight/noon/twelve anchor at 0/12/0.
 
     A spelled-out hour must be 1..12: "fifteen to twenty sheets" is a range,
@@ -164,7 +168,7 @@ def _anchor_hour(tok, hint):
     h = _hour(low)
     if h is None:
         return None
-    if not low.isdigit() and not (1 <= h <= 12):
+    if not low.isdigit() and not (1 <= h <= 12) and not allow_24:
         return None
     return _apply_ampm(h, hint)
 
@@ -237,7 +241,9 @@ def parse_times(text, allow_bare_hour=False):
     for m in RE_MINPAST.finditer(t):
         mi = _minute(m.group("m"))
         hint = _hint_near(t, m.start(), m.end())
-        h = _anchor_hour(m.group("h"), hint)
+        # "fifty-one minutes after fifteen o'clock" is a 24-hour reading
+        allow24 = bool(re.search(r"minutes?|mins?", m.group(0), re.I))
+        h = _anchor_hour(m.group("h"), hint, allow24)
         if mi is None or h is None or mi > 59:
             continue
         # "34 to 20" and "ten to one" are ranges and odds unless the prose
@@ -298,6 +304,14 @@ def parse_times(text, allow_bare_hour=False):
         hint = _hint_near(t, m.start(), m.end())
         hh = _apply_ampm(h, hint) if hint else h % 24
         push(m.start(), m.end(), ((hh - 1) % 24) * 60 + 55, m.group(0), 2)
+
+    for m in RE_OH.finditer(t):
+        h = _hour(m.group("h"))
+        mi = _minute(m.group("m"))
+        if h is None or mi is None:
+            continue
+        hint = _hint_near(t, m.start(), m.end())
+        push(m.start(), m.end(), _apply_ampm(h, hint) * 60 + mi, m.group(0), 2)
 
     for m in RE_MIDNIGHT.finditer(t):
         push(m.start(), m.end(), 0, m.group(0))

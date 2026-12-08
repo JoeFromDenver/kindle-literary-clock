@@ -355,6 +355,54 @@ def publishable(row):
     return True
 
 
+def load_manual_fixes():
+    """Joe's decisions on rows the automatic passes could not settle."""
+    path = os.path.join(HERE, "manual_fixes.json")
+    if not os.path.exists(path):
+        return [], []
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+        return d.get("drop", []), d.get("patch", [])
+    except Exception:
+        return [], []
+
+
+def apply_manual(rows, spare=None):
+    """Drop and patch by (minute, opening of the quote).
+
+    A retimed row leaves its old minute behind; the original is kept in
+    ``spare`` so a minute that would otherwise go empty can be refilled.
+    """
+    drops, patches = load_manual_fixes()
+    if not drops and not patches:
+        return rows, 0, 0
+    out = []
+    dropped = patched = 0
+    for r in rows:
+        # a quote often opens with a quotation mark; match past it
+        q = r["quote"].lstrip("\"'\u201c\u201d\u2018\u2019 ")
+        hit = None
+        for d in drops:
+            if r["time"] == d["time"] and q.startswith(d["prefix"]):
+                hit = "drop"
+                break
+        if hit:
+            dropped += 1
+            continue
+        for p in patches:
+            if r["time"] == p["time"] and q.startswith(p["prefix"]):
+                if p.get("time_to"):
+                    if spare is not None:
+                        spare.append(dict(r))
+                    r["time"] = p["time_to"]
+                if p.get("phrase"):
+                    r["timestring"] = p["phrase"]
+                patched += 1
+                break
+        out.append(r)
+    return out, dropped, patched
+
+
 def load_provenance_fixes():
     """Author corrections resolved against Open Library, keyed title|author."""
     path = os.path.join(HERE, "provenance_fix.json")
@@ -594,6 +642,24 @@ def main():
                 break
     extra.sort(key=lambda r: r["time"])
     print("multi-time expansion: %d extra rows" % len(extra), file=sys.stderr)
+
+    spare = []
+    corpus, mdrop, mpatch = apply_manual(corpus, spare)
+    capped, cdrop, cpatch = apply_manual(capped, spare)
+    extra, edrop, epatch = apply_manual(extra, spare)
+    print("manual decisions: dropped %d, patched %d"
+          % (mdrop + cdrop + edrop, mpatch + cpatch + epatch), file=sys.stderr)
+
+    # a retimed row can leave its old minute with nothing to show
+    have = {r["time"] for r in corpus + capped + extra}
+    refilled = 0
+    for r in spare:
+        if r["time"] not in have:
+            corpus.append(r)
+            have.add(r["time"])
+            refilled += 1
+    if refilled:
+        print("refilled %d minute(s) emptied by a retime" % refilled, file=sys.stderr)
 
     with open(OUT, "w", encoding="utf-8") as f:
         for r in corpus + capped + extra:
