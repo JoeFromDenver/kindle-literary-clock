@@ -44,11 +44,12 @@ Without Wi-Fi the clock drifts. It syncs from Amazon when it's online.
 Every minute should have at least one page. Count them:
 
 ```
-ls /mnt/us/timelit/images/metadata/ | wc -l
+find /mnt/us/timelit/images/metadata -type f -name '*.png' | wc -l
 ```
 
-You want at least 1440. When a minute has no page, `timelit.sh` leaves the
-previous one on screen.
+You want at least 1440. The pages are in hour subdirectories, so `ls` alone
+counts 24. When a minute has no page, `timelit.sh` leaves the previous one on
+screen. The full story is in `docs/fat32-page-limit.md`.
 
 ## Ghosting builds up
 

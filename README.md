@@ -51,8 +51,13 @@ Kindle/
     install.sh
     clock/
     images/
-      758x1024/      <- 3646 .png files
+      758x1024/
+        00/ 01/ ... 23/   <- 30,585 .png files, split by hour
 ```
+
+The pages are split into hour directories because a FAT32 directory holds at
+most 21,844 of these names. `install.sh` puts them in the same layout on the
+Kindle.
 
 Eject the Kindle.
 

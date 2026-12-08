@@ -10,6 +10,13 @@
 
 set -e
 
+# --no-pages installs the scripts and the boot job but leaves the page set
+# alone. The app uses it when it streams the pages itself.
+PAGES=1
+case "${1:-}" in
+	--no-pages) PAGES=0 ;;
+esac
+
 SRC=$(cd "$(dirname "$0")" && pwd)
 STAMP=$(date +%Y%m%d-%H%M%S)
 CONF=/mnt/us/timelit/clock.conf
@@ -96,19 +103,99 @@ PANEL_H=$(echo "$FBINFO" | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]*\).*
 PANEL="${PANEL_W}x${PANEL_H}"
 say "panel is $PANEL"
 
-if [ -d "$SRC/images/$PANEL" ]; then
-	IMGDIR="$SRC/images/$PANEL"
-elif ls "$SRC"/images/*.png >/dev/null 2>&1; then
-	# An older zip kept the pages flat. Use them, but say so.
-	IMGDIR="$SRC/images"
-	warn "no $PANEL set in the zip; using the flat images/ folder"
-else
-	die "no pages for $PANEL in $SRC/images. Download the $PANEL zip from the Releases page, or generate a set with: python3 generate.py --size $PANEL"
+# The pages live in hour subdirectories, both in the release and on the device.
+# A FAT32 directory holds at most 65,536 entries, and a 24-26 character name
+# takes three of them (two long-name entries plus the short one), so a flat
+# directory stops at 21,844 files. The full set is 30,585, so it cannot fit in
+# one directory. 24 hour directories hold it with room to spare, and
+# timelit.sh already finds pages with find, which recurses.
+#
+# The source may be flat (an older zip) or split; find handles both.
+if [ "$PAGES" = "1" ]; then
+	if [ -d "$SRC/images/$PANEL" ]; then
+		IMGDIR="$SRC/images/$PANEL"
+	elif ls "$SRC"/images/*.png >/dev/null 2>&1; then
+		# An older zip kept the pages flat. Use them, but say so.
+		IMGDIR="$SRC/images"
+		warn "no $PANEL set in the zip; using the flat images/ folder"
+	else
+		die "no pages for $PANEL in $SRC/images. Download the $PANEL zip from the Releases page, or generate a set with: python3 generate.py --size $PANEL"
+	fi
+
+	say "installing the pages from ${IMGDIR#$SRC/}"
+
+	# The full set does not fit every device: 30,000 pages is about 1 GB, and a
+	# Paperwhite 1 has 1.3 GB of user partition in total. Read the free space,
+	# keep a reserve, and copy what fits.
+	#
+	# Budget the target set, not the delta: the old set is reclaimable, so the
+	# budget is free + current - reserve. Budget allocated bytes, not file
+	# sizes, because FAT32 rounds each file up to a cluster and du runs about
+	# 14% above the sum of the sizes.
+	RESERVE_KB=204800
+	FREE_KB=$(df -k /mnt/us | awk 'NR==2 {print $4}')
+	CUR_KB=$(du -sk /mnt/us/timelit/images 2>/dev/null | awk '{print $1}')
+	[ -z "$CUR_KB" ] && CUR_KB=0
+	BUDGET_KB=$((FREE_KB + CUR_KB - RESERVE_KB))
+
+	# Every page, by basename, so a flat or split source reads the same.
+	find "$IMGDIR" -type f -name 'quote_*.png' | sed 's|.*/||' | sort > /tmp/kc_all
+	TOTAL=$(wc -l < /tmp/kc_all)
+	[ "$TOTAL" -gt 0 ] || die "no pages in $IMGDIR"
+	TOTAL_KB=$(du -sk "$IMGDIR" 2>/dev/null | awk '{print $1}')
+	# FAT32 rounds each file up to a cluster, so the allocated size on the
+	# device runs about 14% above the source. Budget the larger number.
+	PAGE_KB=$(( (TOTAL_KB * 115 / 100 + TOTAL - 1) / TOTAL ))
+	[ "$PAGE_KB" -lt 1 ] && PAGE_KB=1
+
+	# Depth per minute, then the largest per-minute cap that fits the budget.
+	sed -n 's/^quote_\([0-9][0-9][0-9][0-9]\)_.*/\1/p' /tmp/kc_all | sort | uniq -c > /tmp/kc_depth
+	CAP=$(awk -v budget="$BUDGET_KB" -v size="$PAGE_KB" '
+		{ d[NR] = $1; if ($1 > max) max = $1 }
+		END {
+			for (c = 1; c <= max; c++) {
+				s = 0
+				for (i = 1; i <= NR; i++) s += (d[i] < c ? d[i] : c)
+				if (s * size > budget) { print (c - 1); exit }
+			}
+			print max
+		}' /tmp/kc_depth)
+	[ -z "$CAP" ] && CAP=0
+	[ "$CAP" -lt 1 ] && CAP=1
+
+	# Cap per minute, so the day stays even instead of filling the morning first.
+	awk -v cap="$CAP" '
+		{ m = substr($0, 7, 4); n[m]++; if (n[m] <= cap) print }
+	' /tmp/kc_all > /tmp/kc_pick
+	PICK=$(wc -l < /tmp/kc_pick)
+
+	if [ "$PICK" -lt "$TOTAL" ]; then
+		say "the full set is $TOTAL pages and does not fit; installing $PICK, up to $CAP per minute"
+	fi
+
+	# Replace the old set. rm -rf avoids a glob that expands to 1.2 MB of
+	# paths, and removes the old flat files and any old hour directories.
+	rm -rf /mnt/us/timelit/images/metadata
+	mkdir -p /mnt/us/timelit/images/metadata
+	for hh in 00 01 02 03 04 05 06 07 08 09 10 11 \
+		  12 13 14 15 16 17 18 19 20 21 22 23; do
+		mkdir -p "/mnt/us/timelit/images/metadata/$hh"
+	done
+
+	# Map each picked basename back to its full path, so a split source works.
+	find "$IMGDIR" -type f -name 'quote_*.png' > /tmp/kc_paths
+	awk -F/ 'NR==FNR { path[$NF] = $0; next }
+		 { if ($0 in path) print path[$0] }' /tmp/kc_paths /tmp/kc_pick > /tmp/kc_copy
+
+	while read -r src; do
+		f=${src##*/}
+		hh=$(echo "$f" | cut -c7-8)
+		cp "$src" "/mnt/us/timelit/images/metadata/$hh/"
+	done < /tmp/kc_copy
+	rm -f /tmp/kc_all /tmp/kc_depth /tmp/kc_pick /tmp/kc_paths /tmp/kc_copy
 fi
 
-say "installing the pages from ${IMGDIR#$SRC/}"
-cp "$IMGDIR"/*.png /mnt/us/timelit/images/metadata/
-COUNT=$(ls /mnt/us/timelit/images/metadata/*.png 2>/dev/null | wc -l)
+COUNT=$(find /mnt/us/timelit/images/metadata -type f -name '*.png' 2>/dev/null | wc -l)
 say "$COUNT pages installed"
 
 # --- 3. the boot job ------------------------------------------------------
