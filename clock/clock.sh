@@ -148,6 +148,7 @@ light_wanted() {
 
 LAST=""
 LASTSYNC=/mnt/us/timelit/lastsync
+BATTLOG=/mnt/us/timelit/battery.log
 while :; do
 	WANT=$(light_wanted)
 	if [ "$WANT" != "$LAST" ]; then
@@ -164,6 +165,14 @@ while :; do
 		echo "$now" > "$LASTSYNC"
 		killall ntpd 2>/dev/null
 		(/usr/bin/ntpd -q >/dev/null 2>&1 &)
+	fi
+
+	# Battery log, one line every five minutes. A day on battery can be read
+	# back from /mnt/us/timelit/battery.log: epoch, local time, level, charging.
+	lastbatt=$(cat "$BATTLOG.last" 2>/dev/null || echo 0)
+	if [ $((now - lastbatt)) -ge 300 ]; then
+		echo "$now $(date '+%Y-%m-%d %H:%M') $(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null) $(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)" >> "$BATTLOG"
+		echo "$now" > "$BATTLOG.last"
 	fi
 
 	# The status page pauses the clock, so the next tick does not draw over it.
