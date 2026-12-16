@@ -27,6 +27,7 @@ IMAGES=/mnt/us/timelit/images/metadata
 COUNTER=/mnt/us/timelit/pagecount
 STATE=/mnt/us/timelit/clockisticking
 INDEX=/mnt/us/timelit/pageindex
+LASTMINS=/mnt/us/timelit/lastminute
 
 # The minute of the day, in the configured zone.
 MinuteOTheDay="$(TZ="$TZFILE" date +%H%M)"
