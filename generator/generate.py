@@ -168,41 +168,64 @@ def attribution(title, author, maxw):
     """Lay out the credit so it always fits, and the author stays whole.
 
     One line if it fits. Otherwise the title on its own line and the author
-    below it. If the title is too long even for that, shrink the type until it
-    fits, and only wrap the title as a last resort. A title that breaks
-    mid-phrase reads as part of the author's name, which is the bug this
-    replaces.
+    below it, alone. The author is never split across two rows: if the name is
+    too wide for the column the type shrinks until it fits, and only a name
+    that still will not fit at the floor is trimmed.
 
     Joe chose the shrink over the wrap after seeing both: at 16px the credit
     still looks deliberate, where a wrapped block competes with the body. Do not
     "fix" the small type without showing him the alternative again.
     """
-    sizes = list(range(ATTR_SIZE, 15, -2))
+    sizes = list(range(ATTR_SIZE, 13, -2))
+
+    # 1. the whole credit on one line
     for size in sizes:
         f = load_font(FONT_ITALIC, size, 400)
         one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
         if f.getlength(one) <= maxw:
             return [one], size
-        if title:
-            head = "\u2014%s," % title
-            if f.getlength(head) <= maxw and f.getlength(author) <= maxw:
-                return [head, author], size
 
+    # 2. title above, author whole and alone on the bottom row
+    for size in sizes:
+        f = load_font(FONT_ITALIC, size, 400)
+        if f.getlength(author) > maxw:
+            continue                      # the name must fit in one piece
+        if not title:
+            return ["\u2014%s" % author], size
+        head = "\u2014%s," % title
+        if f.getlength(head) <= maxw:
+            return [head, author], size
+        # title too long for one row: wrap it, author still whole below
+        lines, cur = [], ""
+        for word in head.split():
+            trial = (cur + " " + word).strip()
+            if f.getlength(trial) <= maxw:
+                cur = trial
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = word
+        if cur:
+            lines.append(cur)
+        if len(lines) <= 4:
+            return lines + [author], size
+
+    # 3. floor: smallest type, author whole, title trimmed to fit above it
     size = sizes[-1]
     f = load_font(FONT_ITALIC, size, 400)
-    lines, cur = [], ""
-    for word in ("\u2014%s," % title).split():
-        trial = (cur + " " + word).strip()
-        if f.getlength(trial) <= maxw:
-            cur = trial
-        else:
-            if cur:
-                lines.append(cur)
-            cur = word
-    if cur:
-        lines.append(cur)
-    lines.append(author)
-    return lines, size
+
+    def trim(text, tail):
+        """Shorten text until text+tail fits. Cut counts down, so it ends."""
+        cut = len(text)
+        while cut > 4 and f.getlength(text[:cut].rstrip(" ,;:") + tail) > maxw:
+            cut -= 1
+        return text[:cut].rstrip(" ,;:") + tail
+
+    name = author if f.getlength(author) <= maxw else trim(author, "\u2026")
+    if not title:
+        return ["\u2014%s" % name], size
+    head = trim("\u2014%s" % title, "\u2026,")
+    return [head, name], size
 
 
 def render(quote, phrase, title, author, out_path):
