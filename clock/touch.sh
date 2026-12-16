@@ -14,11 +14,14 @@
 #
 # Gestures:
 #
-#   hold 3 s anywhere            status page, opened while the finger is down
-#   tap the top zone on status   back to the clock
-#   tap the bottom zone          hand the screen to the Kindle framework
-#   tap the top strip            frontlight on or off (Paperwhite only)
-#   tap the left or right third  previous or next quote for this minute
+#   on the clock
+#     hold 3 s anywhere            status page, opened while the finger is down
+#     tap the top strip            frontlight on or off (Paperwhite only)
+#     tap the left or right third  previous or next quote for this minute
+#
+#   on the status page
+#     tap anywhere                 back to the clock
+#     hold 2 s anywhere            hand the screen to the Kindle framework
 #
 # The status page opens on the hold, not the release, so the screen changing is
 # the signal to let go. That needs a timer beside the blocking read, which is
@@ -38,11 +41,11 @@ CONF=/mnt/us/timelit/clock.conf
 STATE=/tmp/touch.state      # clock | status
 DOWN=/tmp/touch.down        # 1 while a finger is down
 SHOWN=/tmp/touch.shown      # 1 when the timer opened the status page
+LAUNCH=/tmp/touch.launch    # 1 when the timer started the Kindle menu
 
-LONG=3          # seconds held before the status page opens
+LONG=3          # seconds held on the clock before the status page opens
+LAUNCH_HOLD=2   # seconds held on the status page before the Kindle menu starts
 TOP_STRIP=140   # y below which a tap means the frontlight
-TOP=100         # status page: top zone, matches the rows status.sh draws
-BOTTOM=620      # status page: bottom zone
 
 [ -f "$CONF" ] && . "$CONF"
 : "${FL_INTENSITY:=8}"
@@ -78,26 +81,32 @@ PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]
 [ -z "$PANEL_W" ] && PANEL_W=600
 [ -z "$PANEL_H" ] && PANEL_H=800
 
-# The status page rows are written for an 800 px panel; scale the zones to match.
-TOP=$((PANEL_H * 100 / 800))
-BOTTOM=$((PANEL_H * 620 / 800))
-
-# One reader only. A second copy would steal events from the first. Check the
-# cmdline as well as the PID, because PIDs are reused.
-if [ -f "$PIDFILE" ]; then
-	old=$(cat "$PIDFILE" 2>/dev/null)
+# One reader only. A second copy would steal events from the first.
+#
+# `set -C` makes the create atomic: the redirect fails when the file already
+# exists, so two starts cannot both win the way they can with a check-then-write
+# pidfile. The pid inside only says whether the holder is still alive.
+LOCKFILE=/mnt/us/timelit/touch.lock
+if ( set -C; echo $$ > "$LOCKFILE" ) 2>/dev/null; then
+	:
+else
+	old=$(cat "$LOCKFILE" 2>/dev/null)
 	if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
 		case "$(tr '\0' ' ' < "/proc/$old/cmdline" 2>/dev/null)" in
 		*touch.sh*) exit 0 ;;
 		esac
 	fi
+	rm -f "$LOCKFILE"
+	( set -C; echo $$ > "$LOCKFILE" ) 2>/dev/null || exit 0
 fi
 echo $$ > "$PIDFILE"
-trap 'rm -f "$PIDFILE"' EXIT INT TERM
+# Released on EXIT only: a copy that takes TERM but does not die must keep its
+# lock, or the next start runs beside it and steals its events.
+trap 'rm -f "$LOCKFILE" "$PIDFILE"' EXIT
 
 echo clock > "$STATE"
 echo 0 > "$DOWN"
-rm -f "$SHOWN"
+rm -f "$SHOWN" "$LAUNCH"
 
 x=0
 y=0
@@ -167,41 +176,48 @@ while :; do
 	if [ "$pressed" = 1 ] && [ "$down" = 0 ]; then
 		down=1
 		echo 1 > "$DOWN"
-		rm -f "$SHOWN"
-		# Open the status page while the finger is still down.
-		(
-			sleep $LONG
-			[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
-			touch "$SHOWN"
-			touch "$PAUSE"
-			sh "$STATUS"
-			echo status > "$STATE"
-		) &
+		rm -f "$SHOWN" "$LAUNCH"
+
+		if [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
+			# On the status page a hold opens the Kindle menu. settings.sh
+			# does the flash, the splash and the framework start, because it
+			# has to stop the clock first and that would kill this script.
+			(
+				sleep $LAUNCH_HOLD
+				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
+				touch "$LAUNCH"
+				setsid sh "$SETTINGS" >/dev/null 2>&1 &
+			) &
+		else
+			# On the clock a hold opens the status page, while the finger is
+			# still down.
+			(
+				sleep $LONG
+				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
+				touch "$SHOWN"
+				touch "$PAUSE"
+				sh "$STATUS"
+				echo status > "$STATE"
+			) &
+		fi
 	elif [ "$released" = 1 ] && [ "$down" = 1 ]; then
 		down=0
 		echo 0 > "$DOWN"
 
-		# The timer already opened the status page for this press.
+		# A timer already acted on this press.
 		[ -f "$SHOWN" ] && { rm -f "$SHOWN"; continue; }
-
-		px=$(to_px "$x" "$PANEL_W")
-		py=$(to_px "$y" "$PANEL_H")
+		[ -f "$LAUNCH" ] && { rm -f "$LAUNCH"; exit 0; }
 
 		if [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
-			if [ "$py" -ge $BOTTOM ]; then
-				# settings.sh does the flash, the splash and the framework
-				# start, because it has to stop the clock first and that
-				# would kill this script.
-				setsid sh "$SETTINGS" >/dev/null 2>&1 &
-				exit 0
-			fi
-			eips -d l=00,w=$PANEL_W,h=$TOP -x 0 -y 0
-			sleep 1
+			# A tap anywhere returns to the clock. The page appearing is the
+			# feedback, so there is no flash to wait for.
 			rm -f "$PAUSE"
 			sh "$TIMELIT"
 			echo clock > "$STATE"
 		else
 			# Clock zones.
+			px=$(to_px "$x" "$PANEL_W")
+			py=$(to_px "$y" "$PANEL_H")
 			if [ "$py" -lt $TOP_STRIP ]; then
 				toggle_light
 			elif [ "$px" -lt $((PANEL_W / 3)) ]; then

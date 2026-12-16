@@ -20,13 +20,22 @@ CONF=/mnt/us/timelit/clock.conf
 : "${NIGHT_END:=0600}"
 
 PIDFILE=/mnt/us/timelit/clock.pid
+LOCKFILE=/mnt/us/timelit/clock.lock
 
 # One instance only. A second copy would fight the first for the framebuffer.
-# The PID alone is not enough: PIDs are reused, and a stale file that lands on
-# a live process (fsp, for one) makes every respawn exit immediately until
-# upstart gives up.
-if [ -f "$PIDFILE" ]; then
-	old=$(cat "$PIDFILE" 2>/dev/null)
+#
+# `set -C` makes the create atomic: the redirect fails when the file already
+# exists, so two starts cannot both win the way they can with a check-then-write
+# pidfile. The pid inside only says whether the holder is still alive.
+#
+# The lock is released on EXIT only, never on TERM. A copy stuck in wait() does
+# not take SIGTERM, so `stop` followed by `start` leaves it alive; if TERM also
+# dropped the lock, the new copy would start beside it and the two would fight
+# for the panel.
+if ( set -C; echo $$ > "$LOCKFILE" ) 2>/dev/null; then
+	:
+else
+	old=$(cat "$LOCKFILE" 2>/dev/null)
 	if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then
 		case "$(tr '\0' ' ' < "/proc/$old/cmdline" 2>/dev/null)" in
 		*clock.sh*)
@@ -35,9 +44,11 @@ if [ -f "$PIDFILE" ]; then
 			;;
 		esac
 	fi
+	rm -f "$LOCKFILE"
+	( set -C; echo $$ > "$LOCKFILE" ) 2>/dev/null || exit 0
 fi
 echo $$ > "$PIDFILE"
-trap 'rm -f "$PIDFILE"' EXIT INT TERM
+trap 'rm -f "$LOCKFILE" "$PIDFILE"' EXIT
 
 # Give the userland a moment. On a cold boot the USB partition is not mounted
 # yet when eventHandler fires.
@@ -85,7 +96,10 @@ eips -c
 # Python reader, kept as a fallback for a device where the shell one misbehaves.
 if [ -f /mnt/us/timelit/touch.sh ]; then
 	echo "$(date +%s) starting touch.sh" >> /mnt/us/timelit/clock.log
-	(sh /mnt/us/timelit/touch.sh >> /mnt/us/timelit/clock.log 2>&1 &)
+	# setsid detaches the reader into its own session. A plain `( ... & )`
+	# leaves this shell in wait() on the old kernel, and a shell stuck in
+	# wait() does not take SIGTERM, so every restart adds another copy.
+	/usr/bin/setsid /bin/sh -c "sh /mnt/us/timelit/touch.sh >> /mnt/us/timelit/clock.log 2>&1" < /dev/null > /dev/null 2>&1 &
 elif [ -f /mnt/us/timelit/touch.py ] && [ -x /usr/bin/python ]; then
 	(python /mnt/us/timelit/touch.py >/dev/null 2>&1 &)
 fi
