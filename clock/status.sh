@@ -1,30 +1,43 @@
 #!/bin/sh
 # Kindle clock: status page.
 #
-# Draws Wi-Fi, address, battery and uptime over the clock, with a labelled zone
-# at the top and the bottom. touch.sh flashes the zone that was tapped before it
-# acts, so a tap has visible feedback on a panel that cannot animate.
+# The frame is a rendered PNG, because the device has no font renderer beyond
+# `eips` and its 12x20 bitmap would look nothing like the clock and the splash.
+# This script draws the frame and then writes the five live values on the grid
+# positions the frame was built around:
+#
+#     row 13   Wi-Fi      row 19   Address    row 25   Uptime
+#     row 16   Signal     row 22   Battery
+#
+# `eips` puts the top of a glyph at row*20 and the baseline at row*20+10, which
+# is where the frame's serif labels sit, so the two line up. A taller panel is
+# centred, so the rows shift by (rows - 37) / 2.
 #
 # Everything here works with the framework stopped. The association is read from
-# wpa_cli, which is what wifid drives; iwconfig is the fallback for a device
-# where wpa_cli is missing. scan_results reports the signal as an unsigned byte,
-# so it is converted to dBm.
-#
-# Rows are written for an 800 px panel and scaled, so the same layout works on
-# the Paperwhite's 1024 px screen.
+# wpa_cli, which is what wifid drives; iwconfig is the fallback.
 #
 # Called by touch.sh, which owns the touchscreen and handles the taps.
 
 CONF=/mnt/us/timelit/clock.conf
 [ -f "$CONF" ] && . "$CONF"
+: "${STATUS_FRAME:=/mnt/us/timelit/status.png}"
 
+PANEL_W=$(eips -i 2>/dev/null | grep 'xres:' | sed 's/.*xres:[^0-9]*\([0-9][0-9]*\).*/\1/')
 PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]*\).*/\1/')
+[ -z "$PANEL_W" ] && PANEL_W=600
 [ -z "$PANEL_H" ] && PANEL_H=800
 
-# Row n of the 800 px reference layout, in this panel's character rows.
-r() {
-	echo $(( $1 * PANEL_H / 800 ))
-}
+# The eips cell is not the same on every model: 12x20 on a 600x800 panel and
+# 16x24 on a 758x1024 one. Measure a new device with `eips 3 10 Hg` and read the
+# ink, then add it here and pass the same numbers to make_status.py.
+case "$PANEL_W" in
+758) CELL_W=16; CELL_H=24 ;;
+*)   CELL_W=12; CELL_H=20 ;;
+esac
+
+ROWS=$((PANEL_H / CELL_H))
+OFF=$(( (ROWS - 37) / 2 ))
+COL=$(( PANEL_W * 44 / 100 / CELL_W ))
 
 wpa=$(wpa_cli -i wlan0 status 2>/dev/null)
 ssid=$(echo "$wpa" | sed -n 's/^ssid=//p')
@@ -39,6 +52,11 @@ fi
 [ -z "$ip" ] && ip="no address"
 
 sig=$(wpa_cli -i wlan0 scan_results 2>/dev/null | awk -v b="$bssid" '$1 == b { print $3; exit }')
+# wpa_cli can hand back something that is not a number; test before comparing,
+# or the arithmetic below errors and the page draws half-filled.
+case "$sig" in
+''|*[!0-9-]*) sig="" ;;
+esac
 if [ -n "$sig" ]; then
 	[ "$sig" -gt 127 ] && sig=$((sig - 256))
 	sig="$sig dBm"
@@ -58,28 +76,17 @@ up=$(cut -d. -f1 /proc/uptime 2>/dev/null)
 days=$((up / 86400))
 hours=$(((up % 86400) / 3600))
 
-# eips takes column then row, in character cells of 12x20.
-eips -c
-sleep 1
+# The frame, with a full refresh so the previous page does not ghost through.
+if [ -f "$STATUS_FRAME" ]; then
+	eips -f -g "$STATUS_FRAME"
+else
+	eips -c
+fi
 
-eips 3 $(r 1)  "TAP HERE FOR THE CLOCK"
-eips 3 $(r 3)  "============================================"
-
-eips 3 $(r 7)  "KINDLE CLOCK"
-eips 3 $(r 9)  "============================================"
-
-eips 3 $(r 13)  "Wi-Fi"
-eips 20 $(r 13) "$ssid"
-eips 3 $(r 16)  "Signal"
-# A leading space keeps eips from reading "-48 dBm" as an option; starting one
-# column early keeps the value aligned with the others.
-eips 19 $(r 16) " $sig"
-eips 3 $(r 19)  "Address"
-eips 20 $(r 19) "$ip"
-eips 3 $(r 22)  "Battery"
-eips 20 $(r 22) "$bat"
-eips 3 $(r 25)  "Uptime"
-eips 20 $(r 25) "${days}d ${hours}h"
-
-eips 3 $(r 29)  "============================================"
-eips 3 $(r 31)  "TAP HERE FOR KINDLE SETTINGS"
+# Values. A leading space keeps eips from reading "-48 dBm" as an option, and
+# starting one column early keeps the value aligned with the others.
+eips "$COL" $((13 + OFF)) "$ssid"
+eips $((COL - 1)) $((16 + OFF)) " $sig"
+eips "$COL" $((19 + OFF)) "$ip"
+eips "$COL" $((22 + OFF)) "$bat"
+eips "$COL" $((25 + OFF)) "${days}d ${hours}h"

@@ -348,12 +348,14 @@ def main():
     # --missing DIR: only render minutes that have no image in DIR yet
     have = set()
     if args.missing:
-        for name in os.listdir(args.missing):
-            m = re.match(r"quote_(\d{4})_", name)
-            if m:
-                have.add(m.group(1))
+        for root, _dirs, files in os.walk(args.missing):
+            for name in files:
+                m = re.match(r"quote_(\d{4})_", name)
+                if m:
+                    have.add(m.group(1))
 
     made = 0
+    failed = []
     for minute in sorted(by_minute):
         if args.missing and minute.replace(":", "") in have:
             continue
@@ -362,13 +364,26 @@ def main():
             picks = picks[:args.max_per_minute]
         for i, r in enumerate(picks):
             name = "quote_%s_%d_credits.png" % (minute.replace(":", ""), i)
-            render(r["quote"], r["phrase"], r["title"], r["author"],
-                   os.path.join(args.out, name))
+            # One bad row must not end a 30,000 page build. Record it and go on;
+            # the summary at the end names what was skipped.
+            try:
+                render(r["quote"], r["phrase"], r["title"], r["author"],
+                       os.path.join(args.out, name))
+            except Exception as exc:
+                failed.append((name, exc))
+                continue
             made += 1
             if args.limit and made >= args.limit:
                 print("rendered %d images into %s" % (made, args.out))
                 return 0
     print("rendered %d images into %s" % (made, args.out))
+    if failed:
+        print("%d pages failed:" % len(failed), file=sys.stderr)
+        for name, exc in failed[:10]:
+            print("  %s: %s" % (name, exc), file=sys.stderr)
+        if len(failed) > 10:
+            print("  ... and %d more" % (len(failed) - 10), file=sys.stderr)
+        return 1
     return 0
 
 

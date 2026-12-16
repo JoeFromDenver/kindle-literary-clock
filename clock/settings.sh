@@ -28,8 +28,8 @@ PANEL_W=$(eips -i 2>/dev/null | grep 'xres:' | sed 's/.*xres:[^0-9]*\([0-9][0-9]
 PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]*\).*/\1/')
 [ -z "$PANEL_W" ] && PANEL_W=600
 [ -z "$PANEL_H" ] && PANEL_H=800
-# The status page rows are written for an 800 px panel; the bottom zone starts
-# at row 31 of that layout.
+# The status page rows are written for an 800 px panel; the instructions sit in
+# the bottom third of that layout.
 BOTTOM=$((PANEL_H * 620 / 800))
 
 # Stop the clock first. It redraws every 55 s and would paint over the splash.
@@ -37,9 +37,9 @@ BOTTOM=$((PANEL_H * 620 / 800))
 echo "kindle_clock: $(/sbin/initctl status kindle_clock 2>&1)"
 rm -f /mnt/us/timelit/paused
 
-# Flash the bottom zone, so the tap has visible feedback, then put the splash up.
-# The rectangle is the full panel width and runs to the bottom edge.
-eips -d l=00,w=$PANEL_W,h=$((PANEL_H - BOTTOM)) -x 0 -y $BOTTOM
+# Flash the whole panel, so the hold has visible feedback, then put the splash
+# up. The status page has no zones any more, so the flash is the screen.
+eips -d l=00,w=$PANEL_W,h=$PANEL_H -x 0 -y 0
 sleep 1
 eips -c
 [ -f "$SPLASH" ] && eips -f -g "$SPLASH"
@@ -58,4 +58,17 @@ echo "x: $(/sbin/initctl status x 2>&1)"
 /sbin/start framework
 sleep 3
 echo "framework: $(/sbin/initctl status framework 2>&1)"
+
+# If the framework did not come up, the device has neither a UI nor a clock.
+# Put the clock back rather than leaving a dead screen.
+i=0
+while [ $i -lt 30 ]; do
+	/sbin/initctl status framework 2>/dev/null | grep -q start/running && break
+	sleep 1
+	i=$((i + 1))
+done
+if ! /sbin/initctl status framework 2>/dev/null | grep -q start/running; then
+	echo "framework did not start after 30s; returning to the clock"
+	/sbin/start kindle_clock
+fi
 echo "--- $(date) settings done ---"

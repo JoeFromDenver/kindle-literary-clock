@@ -33,7 +33,7 @@ MinuteOTheDay="$(TZ="$TZFILE" date +%H%M)"
 
 # One count per drawn page. It drives both the rotation through the quotes for
 # a minute and the periodic full refresh.
-count=$(cat "$COUNTER" 2>/dev/null)
+read -r count < "$COUNTER" 2>/dev/null
 case "$count" in
 	''|*[!0-9]*) count=0 ;;
 esac
@@ -41,8 +41,20 @@ count=$((count + 1))
 echo "$count" > "$COUNTER"
 
 # Collect the pages for this minute. Some minutes have dozens of quotes.
-LIST=$(find "$IMAGES" -name "quote_${MinuteOTheDay}_*.png" 2>/dev/null | sort)
-lines=$(printf '%s\n' "$LIST" | grep -c .)
+#
+# The set is laid out as HH/quote_HHMM_N.png, so the hour directory is a direct
+# lookup. A recursive find over 30,000 files costs about six seconds on this
+# CPU, once a minute, for nothing.
+HH=${MinuteOTheDay%??}
+LIST=$(ls "$IMAGES/$HH"/quote_${MinuteOTheDay}_*.png 2>/dev/null)
+if [ -z "$LIST" ]; then
+	# A flat set from an older build has no hour directories.
+	LIST=$(find "$IMAGES" -name "quote_${MinuteOTheDay}_*.png" 2>/dev/null | sort)
+fi
+
+# Word splitting is safe here: the names are quote_HHMM_N_credits.png.
+set -- $LIST
+lines=$#
 
 if [ "$lines" -eq 0 ]; then
 	# No quote for this minute. Leave the last page up rather than blanking
@@ -57,7 +69,12 @@ fi
 # and 12, so without the day the same quote would come up every day at the same
 # minute. Adding the day moves the index on by one each day.
 day=$(TZ="$TZFILE" date +%j)
-day=$(echo "$day" | sed 's/^0*//')
+while :; do
+	case "$day" in
+	0?*) day=${day#0} ;;
+	*) break ;;
+	esac
+done
 [ -z "$day" ] && day=0
 idx=$(( (count + day) % lines + 1 ))
 
@@ -80,11 +97,16 @@ case "$MODE" in
 esac
 echo "$idx" > "$INDEX"
 
-ThisMinuteImage=$(printf '%s\n' "$LIST" | sed -n "${idx}p")
+eval "ThisMinuteImage=\${$idx}"
 
 echo "$ThisMinuteImage" > "$STATE"
 
-if [ $((count % REFRESH_EVERY)) -eq 0 ]; then
+# A new minute is a completely different page, so it gets a full waveform. A
+# partial update would leave the previous quote showing through it. Stepping
+# through several quotes for the same minute stays partial, because the page is
+# nearly the same and the flash would be annoying.
+lastmin=$(cat "$LASTMINS" 2>/dev/null)
+if [ $((count % REFRESH_EVERY)) -eq 0 ] || [ "$lastmin" != "$MinuteOTheDay" ]; then
 	# Full waveform: the panel flashes and the ghosting is gone.
 	eips -g "$ThisMinuteImage" -f
 else
@@ -92,3 +114,4 @@ else
 	eips -c
 	eips -g "$ThisMinuteImage"
 fi
+echo "$MinuteOTheDay" > "$LASTMINS"

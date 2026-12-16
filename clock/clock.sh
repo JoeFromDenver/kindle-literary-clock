@@ -191,5 +191,10 @@ while :; do
 
 	# The status page pauses the clock, so the next tick does not draw over it.
 	[ -f /mnt/us/timelit/paused ] || /mnt/us/timelit/timelit.sh
-	sleep 55
+
+	# Sleep to the next minute boundary rather than a flat 55 seconds. A flat
+	# sleep drifts: the work takes a second or two, so the tick walks forward
+	# through the minute and eventually draws the same minute twice.
+	now=$(date +%s)
+	sleep $((60 - now % 60))
 done
