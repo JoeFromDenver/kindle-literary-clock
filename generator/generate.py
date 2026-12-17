@@ -228,7 +228,7 @@ def attribution(title, author, maxw):
     return [head, name], size
 
 
-def render(quote, phrase, title, author, out_path):
+def render(quote, phrase, title, author, out_path, align="top"):
     size = BODY_SIZE
     while size >= 34:
         font_r, font_b, lines = layout(quote, phrase, size)
@@ -243,7 +243,13 @@ def render(quote, phrase, title, author, out_path):
     img = Image.new("L", (W, H), 255)
     d = ImageDraw.Draw(img)
 
+    # The body sits between the top margin and the line above the attribution.
+    # Top-aligned pages start at the margin; centred pages put the block in the
+    # middle of that space, so a short quote floats and a long one barely moves.
     y = MARGIN
+    if align == "center":
+        block = len(lines) * lh
+        y = MARGIN + max(0, (BOTTOM_LIMIT - MARGIN - block) // 2)
     for line in lines:
         x = MARGIN
         for i, (word, bold, w) in enumerate(line):
@@ -291,6 +297,8 @@ def main():
     ap.add_argument("--max-per-minute", type=int, default=0, metavar="N",
                     help="render at most N pages per minute (0 = every quote)")
     ap.add_argument("--sfw", action="store_true", help="skip quotes flagged nsfw")
+    ap.add_argument("--align", choices=["top", "center"], default="top",
+                    help="where the body sits vertically on the page")
     ap.add_argument("--levels", type=int, default=16,
                     help="grey levels per page; 16 matches the panel, 0 = full")
     ap.add_argument("--size", default="758x1024", metavar="WxH",
@@ -368,7 +376,7 @@ def main():
             # the summary at the end names what was skipped.
             try:
                 render(r["quote"], r["phrase"], r["title"], r["author"],
-                       os.path.join(args.out, name))
+                       os.path.join(args.out, name), align=args.align)
             except Exception as exc:
                 failed.append((name, exc))
                 continue
