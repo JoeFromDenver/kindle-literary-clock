@@ -134,6 +134,29 @@ holds a lock, so a second copy exits immediately. Build the event files on a
 host with `struct.pack("<llHHi", sec, usec, type, code, value)` and copy them
 over; do not try to write little-endian 32-bit words with `printf` on the device.
 
+`scripts/gen_events.py` builds the files and `scripts/test-touch.sh` drives the
+whole run:
+
+```
+python3 scripts/gen_events.py events
+scp -r events test-touch.sh root@<kindle>:/tmp/
+ssh root@<kindle> 'sh /tmp/test-touch.sh cyttsp /tmp/events'
+```
+
+It reports eight checks: the node, driver and axis the reader detected, that it
+is blocked in `evdev_read` on that node, a tap on each third, the frontlight
+strip, the hold that opens the status page, the release that leaves it up, the
+tap that returns to the clock, and a driver that sends `BTN_TOOL_FINGER`
+instead of `BTN_TOUCH`. Both models pass all eight.
+
+**Kill the reader tree before each phase, not just the process you started.**
+The reader detaches with `setsid`, so stopping the clock job leaves it running,
+and a surviving `dd` steals events from the next reader on the same FIFO. The
+harness kills by PID over `/proc` and clears the lock between phases for that
+reason. Match the full path when you do it: a helper called `test_touch.sh` in
+the same ssh command line matches a bare `*touch.sh*` and kills the session
+before it prints anything.
+
 ## Bringing a reader up
 
 Log the events that drive the state machine to a file. A log with tracking ids
