@@ -28,6 +28,12 @@
 # why the state lives in files: the timer is a subshell and cannot set the
 # reader's variables.
 #
+# The timer is bound to the press that armed it by a sequence number. A timer
+# that only asks "is a finger down" fires inside the next press, so a tap opens
+# the status page whenever the previous tap was less than three seconds
+# earlier, and on the status page the same race hands the screen to the
+# framework. A new press bumps the sequence and the old timer gives up.
+#
 # 16-byte input_event on 32-bit ARM: sec, usec, type|code<<16, value. hexdump
 # prints those four words as decimals and the shell splits the packed word.
 
@@ -40,6 +46,7 @@ CONF=/mnt/us/timelit/clock.conf
 
 STATE=/tmp/touch.state      # clock | status
 DOWN=/tmp/touch.down        # 1 while a finger is down
+SEQ=/tmp/touch.seq          # which press the pending timer belongs to
 SHOWN=/tmp/touch.shown      # 1 when the timer opened the status page
 LAUNCH=/tmp/touch.launch    # 1 when the timer started the Kindle menu
 
@@ -149,11 +156,13 @@ trap 'rm -f "$LOCKFILE" "$PIDFILE"' EXIT
 
 echo clock > "$STATE"
 echo 0 > "$DOWN"
+echo 0 > "$SEQ"
 rm -f "$SHOWN" "$LAUNCH"
 
 x=0
 y=0
 down=0
+seq=0
 have_btn=0
 
 # Scale a raw axis to panel pixels. Devices that already report pixels pass
@@ -246,6 +255,12 @@ while :; do
 
 	if [ "$pressed" = 1 ] && [ "$down" = 0 ]; then
 		down=1
+		# A new press invalidates the timer the previous one armed. Without
+		# this, a tap's timer fires inside the next press, sees a finger down
+		# and opens the status page for a tap; on the status page the same race
+		# hands the screen to the framework.
+		seq=$((seq + 1))
+		echo "$seq" > "$SEQ"
 		echo 1 > "$DOWN"
 		rm -f "$SHOWN" "$LAUNCH"
 
@@ -256,6 +271,7 @@ while :; do
 			(
 				sleep $LAUNCH_HOLD
 				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
+				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
 				touch "$LAUNCH"
 				setsid sh "$SETTINGS" >/dev/null 2>&1 &
 			) &
@@ -265,6 +281,7 @@ while :; do
 			(
 				sleep $LONG
 				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
+				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
 				touch "$SHOWN"
 				touch "$PAUSE"
 				sh "$STATUS"

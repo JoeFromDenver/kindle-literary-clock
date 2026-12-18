@@ -90,20 +90,23 @@ echo "--- state machine ($NAME)"
 echo "state=$(cat /tmp/touch.state 2>/dev/null) down=$(cat /tmp/touch.down 2>/dev/null)"
 
 # 1. tap the left third: the previous quote for this minute
-before=$(cat $T/pageindex 2>/dev/null)
+# pagecount is bumped by every timelit.sh run, so it proves the tap was
+# dispatched even when the minute holds a single quote and the page cannot
+# change. pageindex shows the direction.
+before=$(cat $T/pagecount 2>/dev/null)
 cat $B/${NAME}_tap_left.bin >&4
 sleep 3
-after=$(cat $T/pageindex 2>/dev/null)
-[ "$before" != "$after" ] && ok "tap left steps the quote ($before -> $after)" \
-	|| no "tap left steps the quote ($before -> $after)"
+after=$(cat $T/pagecount 2>/dev/null)
+[ "$before" != "$after" ] && ok "tap left runs the clock (pagecount $before -> $after, index $(cat $T/pageindex 2>/dev/null))" \
+	|| no "tap left runs the clock (pagecount $before -> $after)"
 
 # 2. tap the right third: the next quote
 before=$after
 cat $B/${NAME}_tap_right.bin >&4
 sleep 3
-after=$(cat $T/pageindex 2>/dev/null)
-[ "$before" != "$after" ] && ok "tap right steps the quote ($before -> $after)" \
-	|| no "tap right steps the quote ($before -> $after)"
+after=$(cat $T/pagecount 2>/dev/null)
+[ "$before" != "$after" ] && ok "tap right runs the clock (pagecount $before -> $after, index $(cat $T/pageindex 2>/dev/null))" \
+	|| no "tap right runs the clock (pagecount $before -> $after)"
 
 # 3. tap the top strip: the frontlight, on a model that has one
 fl0=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null)
@@ -143,6 +146,24 @@ paused=no
 [ "$st" = clock ] && [ "$paused" = no ] && ok "tap on the status page returns to the clock" \
 	|| no "tap on the status page returns to the clock (state=$st, paused=$paused)"
 
+# 6. a tap must not arm the hold for the next press. Tap, then press 2 s later
+# and hold for 2 s: the first tap's timer fires inside the second press, and a
+# timer that only checks "is a finger down" opens the status page for a tap.
+cat $B/${NAME}_tap_left.bin >&4
+sleep 2
+cat $B/${NAME}_press.bin >&4
+sleep 2
+st=$(cat /tmp/touch.state 2>/dev/null)
+[ "$st" = clock ] && ok "a tap does not open the status page on the next press" \
+	|| no "a tap does not open the status page on the next press (state=$st)"
+cat $B/${NAME}_release.bin >&4
+sleep 2
+# Leave the reader on the clock whatever happened above.
+if [ "$(cat /tmp/touch.state 2>/dev/null)" = status ]; then
+	cat $B/${NAME}_tap_left.bin >&4
+	sleep 2
+fi
+
 kill $RPID 2>/dev/null
 sleep 1
 kill_all
@@ -154,12 +175,42 @@ TOUCH_DEV=$D/ev2 TOUCH_NAME_OVERRIDE=finger sh $T/touch.sh > $D/log2 2>&1 &
 RPID=$!
 exec 5> $D/ev2
 sleep 2
-before=$(cat $T/pageindex 2>/dev/null)
+before=$(cat $T/pagecount 2>/dev/null)
 cat $B/finger_tap_left.bin >&5
 sleep 3
-after=$(cat $T/pageindex 2>/dev/null)
-[ "$before" != "$after" ] && ok "BTN_TOOL_FINGER arms the reader ($before -> $after)" \
-	|| no "BTN_TOOL_FINGER arms the reader ($before -> $after)"
+after=$(cat $T/pagecount 2>/dev/null)
+[ "$before" != "$after" ] && ok "BTN_TOOL_FINGER arms the reader (pagecount $before -> $after)" \
+	|| no "BTN_TOOL_FINGER arms the reader (pagecount $before -> $after)"
+kill $RPID 2>/dev/null
+sleep 1
+kill_all
+
+# --- phase 3: a tap on the clock must not launch the Kindle menu ----------
+# The status page's 2 s hold arms a timer on the press. A tap returns to the
+# clock, and a press inside that window makes the stale timer fire with a
+# finger down, which hands the screen to the framework.
+echo "--- launch race"
+mkfifo $D/ev3
+TOUCH_DEV=$D/ev3 TOUCH_NAME_OVERRIDE=$NAME sh $T/touch.sh > $D/log3 2>&1 &
+RPID=$!
+exec 6> $D/ev3
+sleep 2
+rm -f /tmp/touch.launch
+cat $B/${NAME}_press.bin >&6
+sleep 4
+cat $B/${NAME}_release.bin >&6
+sleep 1
+cat $B/${NAME}_tap_left.bin >&6
+sleep 1
+cat $B/${NAME}_press.bin >&6
+sleep 2
+if [ -f /tmp/touch.launch ]; then
+	no "a tap on the clock does not launch the Kindle menu"
+else
+	ok "a tap on the clock does not launch the Kindle menu"
+fi
+cat $B/${NAME}_release.bin >&6
+sleep 1
 kill $RPID 2>/dev/null
 sleep 1
 kill_all

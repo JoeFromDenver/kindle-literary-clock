@@ -115,6 +115,15 @@ and have the timer check `down` before acting. Set a `shown` flag when the timer
 opens the page and have the release consume it, or the release immediately
 closes the page it just opened.
 
+**Bind the timer to the press that armed it.** A timer that only asks "is a
+finger down" fires inside the *next* press: tap, then press again within three
+seconds, and the first tap's timer sees a finger down and opens the status page
+for a tap. On the status page the same race hands the screen to the framework,
+because the 2 s launch timer from the tap that returned to the clock fires
+inside the next press. Bump a sequence number on every press, write it to
+`/tmp/touch.seq`, and have the timer give up when the file no longer holds its
+own number. Both races are checks 7 and 10 in the harness.
+
 ## Testing without a finger
 
 The reader takes two environment overrides, `TOUCH_DEV` and
@@ -143,11 +152,13 @@ scp -r events test-touch.sh root@<kindle>:/tmp/
 ssh root@<kindle> 'sh /tmp/test-touch.sh cyttsp /tmp/events'
 ```
 
-It reports eight checks: the node, driver and axis the reader detected, that it
+It reports ten checks: the node, driver and axis the reader detected, that it
 is blocked in `evdev_read` on that node, a tap on each third, the frontlight
 strip, the hold that opens the status page, the release that leaves it up, the
-tap that returns to the clock, and a driver that sends `BTN_TOOL_FINGER`
-instead of `BTN_TOUCH`. Both models pass all eight.
+tap that returns to the clock, a driver that sends `BTN_TOOL_FINGER` instead of
+`BTN_TOUCH`, and the two timer races: a tap followed by a press must not open
+the status page, and a tap on the clock must not launch the Kindle menu. Both
+models pass all ten.
 
 **Kill the reader tree before each phase, not just the process you started.**
 The reader detaches with `setsid`, so stopping the clock job leaves it running,
