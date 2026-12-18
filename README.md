@@ -268,7 +268,7 @@ often than odd minutes, so midnight is easy to fill and 11:47 is hard.
   frontlight, clears the screen, and loops.
 - `timelit.sh` runs once a minute. It works out the minute, picks a page, and
   draws it with `eips`.
-- `touch.py` maps taps to zones.
+- `touch.sh` reads the touchscreen and maps taps to zones.
 - Every fifth page uses a full screen update, which flashes to clear ghosting.
 - Timezones are on the USB partition, read through `TZ=`, which lets the clock
   adjust to daylight saving on its own.
@@ -276,8 +276,14 @@ often than odd minutes, so midnight is easy to fill and 11:47 is hard.
   so an offline Kindle can still keep the time.
 
 Displaying each quote as an image uses very little power and doesn't require
-Internet access. I still recommend leaving it plugged into power wherever you
-plan to put your clock so you don't forget to keep it charged.
+Internet access, but the clock keeps the screen awake and redraws once a minute,
+and that is what costs. Measured on a Kindle Touch: 3.2% an hour, so about 29
+hours from full.
+
+**Leave it plugged in full-time.** Treat the battery as a backup for a power cut
+rather than a way to run the clock: one that dies after a day shows the wrong
+minute until someone notices. The charger also keeps the frontlight at
+`FL_INTENSITY`, which is what that setting is for.
 
 ## Troubleshooting
 

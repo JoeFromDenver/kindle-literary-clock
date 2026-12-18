@@ -99,7 +99,17 @@ reboot
 
 ## Battery
 
-On battery the clock keeps the screen awake and redraws once a minute. A
-Paperwhite lasts a few days like that, not weeks. Leave it on the charger if it
-lives on a shelf, and set `FL_INTENSITY_BATTERY=0` so the light is off when the
-cable is pulled.
+On battery the clock keeps the screen awake and redraws once a minute, and that
+is what costs. Measured on a Kindle Touch over 25 hours: 3.2% an hour, about 29
+hours from full. A Paperwhite is in the same range. The middle of the discharge
+is steeper than the ends, so do not read the first few hours as the average.
+
+**Leave it plugged in full-time.** The battery is a backup for a power cut, not
+a way to run the clock: one that dies after a day shows the wrong minute until
+someone notices, and the last page stays on the panel. Set
+`FL_INTENSITY_BATTERY=0` so the light is off if the cable is pulled, and
+`FL_INTENSITY` to whatever you want while it is on the charger.
+
+The clock writes the level and the charging flag to
+`/mnt/us/timelit/battery.log` every five minutes, so the real curve for your
+device is there after a day.
