@@ -95,6 +95,8 @@ Edit `/mnt/us/timelit/clock.conf` over SSH, then reboot.
 | `TZFILE` | `America/Denver` | Which timezone file to use. |
 | `START_DELAY` | `0` | Seconds to wait before taking the screen at boot. |
 | `SPLASH` | `/mnt/us/timelit/splash.png` | Image drawn while a page renders and on the way back from Kindle mode. Point it at any PNG that matches the panel, or at `/dev/null` to skip it. |
+| `LOW_BATT` | `2` | Battery level, in percent, at which the clock shows the splash with a BATTERY LOW band. `0` disables it. |
+| `STALE_DAYS` | `7` | Days without a confirmed time before the clock shows the splash with a TIME NOT CONFIRMED band. `0` disables it. |
 
 The frontlight is off between 22:00 and 06:00, so the clock does not glow in a
 dark room. A tap on the top strip overrides that until the next window.
@@ -284,6 +286,32 @@ hours from full.
 rather than a way to run the clock: one that dies after a day shows the wrong
 minute until someone notices. The charger also keeps the frontlight at
 `FL_INTENSITY`, which is what that setting is for.
+
+## When it cannot run
+
+Two conditions take the clock off the quotes and put the splash up with a band
+across the top, because a clock that is dying or wrong is worse than one that
+says so:
+
+| Band | When | Clears |
+|---|---|---|
+| BATTERY LOW | the battery is at `LOW_BATT` and the cable is out | when the charger is connected |
+| TIME NOT CONFIRMED | no successful time sync for `STALE_DAYS`, or the clock booted with no time at all | on the next successful sync |
+
+Both are drawn over the splash, so the screen still looks like the clock rather
+than a system dialog, and both clear on their own: the clock checks once a
+minute, so plugging the cable in is the whole fix for the first one.
+
+The time is confirmed by `ntpd`, which needs Wi-Fi. While the time is stale the
+clock retries every 15 minutes instead of once a day, so it recovers within a
+quarter of an hour of the network coming back. `/mnt/us/timelit/lastsync` holds
+the epoch of the last success, and `lastsync.try` the last attempt.
+
+While a notice is up the touch reader ignores taps, so a stray finger cannot
+draw a quote over it.
+
+The bands are rendered per panel by `generator/make_notice.py` and shipped in
+`images/<panel>/`, the same way as the splash and the status page.
 
 ## Troubleshooting
 

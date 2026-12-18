@@ -39,6 +39,7 @@
 
 PIDFILE=/mnt/us/timelit/touch.pid
 PAUSE=/mnt/us/timelit/paused
+NOTICE=/mnt/us/timelit/notice
 TIMELIT=/mnt/us/timelit/timelit.sh
 STATUS=/mnt/us/timelit/status.sh
 SETTINGS=/mnt/us/timelit/settings.sh
@@ -264,7 +265,11 @@ while :; do
 		echo 1 > "$DOWN"
 		rm -f "$SHOWN" "$LAUNCH"
 
-		if [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
+		if [ -f "$NOTICE" ]; then
+			# A notice owns the screen: no hold, no zones. The clock clears
+			# the flag when the condition does.
+			:
+		elif [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
 			# On the status page a hold opens the Kindle menu. settings.sh
 			# does the flash, the splash and the framework start, because it
 			# has to stop the clock first and that would kill this script.
@@ -300,9 +305,10 @@ while :; do
 			# A tap anywhere returns to the clock. The page appearing is the
 			# feedback, so there is no flash to wait for.
 			rm -f "$PAUSE"
-			sh "$TIMELIT"
+			# A notice owns the screen; the clock redraws it on the next tick.
+			[ -f "$NOTICE" ] || sh "$TIMELIT"
 			echo clock > "$STATE"
-		else
+		elif [ ! -f "$NOTICE" ]; then
 			# Clock zones.
 			px=$(to_px "$x" "$PANEL_W")
 			py=$(to_px "$y" "$PANEL_H")

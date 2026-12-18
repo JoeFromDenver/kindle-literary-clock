@@ -46,10 +46,19 @@ attribution, and the touch strip height.
 5. **Frontlight.** On the charger it is lit. Pull the cable and within a minute
    it goes dark. Tap the top strip to toggle it by hand.
 6. **Touch.** Tap left, right, and top. Left and right step through the quotes
-   for the current minute, and top toggles the light. A two-second press does
-   nothing.
-7. **Reboot again.** Everything above should come back on its own.
-8. **Uninstall.** `sh /mnt/us/kindle-clock/uninstall.sh` should bring the Kindle
+   for the current minute, and top toggles the light. A tap must never open the
+   status page: tap twice, a second apart, and the clock should stay on the
+   quotes. Hold for three seconds and the status page opens; tap it to come
+   back.
+7. **Notices.** With the cable out, set `LOW_BATT=100` in `clock.conf` and
+   restart the clock. Within a minute the splash should come up with a BATTERY
+   LOW band, and plugging the cable in should return it to the quotes by itself.
+   Set `LOW_BATT` back to 2.
+   Then `echo 1 > /mnt/us/timelit/lastsync` and wait a minute: the splash should
+   come up with TIME NOT CONFIRMED. `date +%s > /mnt/us/timelit/lastsync` clears
+   it on the next tick.
+8. **Reboot again.** Everything above should come back on its own.
+9. **Uninstall.** `sh /mnt/us/kindle-clock/uninstall.sh` should bring the Kindle
    menu back. Reinstall afterwards.
 
 ## What to send back
@@ -60,8 +69,8 @@ attribution, and the touch strip height.
 
 ## Known differences by model
 
-- **Kindle 4** has no touchscreen. The touch zones do nothing. `touch.py` fails
-  to open `/dev/input/event0` and exits, which is harmless. The clock still runs.
+- **Kindle 4** has no touchscreen. The touch zones do nothing. `touch.sh` fails
+  to open the input node and exits, which is harmless. The clock still runs.
 - **Kindle Touch and Paperwhite 1** are 5.x and use `/etc/init`, a symlink to
   `/etc/upstart` on 5.4.4. The installer handles both.
 - **Paperwhite 2 and later** are 5.6+, where `/etc/init` is gone and only

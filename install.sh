@@ -80,6 +80,19 @@ if [ -f "$SRC/images/$PANEL/status.png" ]; then
 	cp "$SRC/images/$PANEL/status.png" /mnt/us/timelit/status.png
 fi
 
+# The notice bands. Each is the top strip of the panel, drawn over the splash
+# when the battery is about to die or the time has not been confirmed.
+for n in lowbatt staletime; do
+	if [ -f "$SRC/images/$PANEL/$n.png" ]; then
+		cp "$SRC/images/$PANEL/$n.png" "/mnt/us/timelit/$n.png"
+	fi
+done
+
+# The age of the last confirmed time drives the stale-time notice. At install
+# the time is as good as it gets, so start the clock from here rather than
+# showing the notice on the first boot.
+[ -f /mnt/us/timelit/lastsync ] || date +%s > /mnt/us/timelit/lastsync
+
 # The splash is also the sleep and shutdown screen, so a Kindle that runs out of
 # battery shows it instead of the last clock page.
 #

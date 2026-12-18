@@ -18,6 +18,8 @@ CONF=/mnt/us/timelit/clock.conf
 : "${NIGHTLIGHT:=0}"
 : "${NIGHT_START:=2200}"
 : "${NIGHT_END:=0600}"
+: "${LOW_BATT:=2}"
+: "${STALE_DAYS:=7}"
 
 PIDFILE=/mnt/us/timelit/clock.pid
 LOCKFILE=/mnt/us/timelit/clock.lock
@@ -162,7 +164,31 @@ light_wanted() {
 
 LAST=""
 LASTSYNC=/mnt/us/timelit/lastsync
+LASTTRY=/mnt/us/timelit/lastsync.try
+NOTICEFILE=/mnt/us/timelit/notice
 BATTLOG=/mnt/us/timelit/battery.log
+
+# True when the time has not been confirmed for STALE_DAYS, or when the clock
+# is running on a dead RTC. The year check catches a device that booted with no
+# time at all: its epoch is near zero, so the age of the last sync looks fine.
+time_is_stale() {
+	year=$(date +%Y)
+	[ "$year" -lt 2020 ] && return 0
+	last=$(cat "$LASTSYNC" 2>/dev/null)
+	case "$last" in
+	''|*[!0-9]*) return 1 ;;
+	esac
+	[ $(( $(date +%s) - last )) -gt $((STALE_DAYS * 86400)) ]
+}
+
+# The splash with a notice band across the top. The band is a full-width strip
+# drawn at 0,0 over the splash, so it replaces the splash's own title and rule
+# rather than sitting under them.
+draw_notice() {
+	[ -f "$SPLASH" ] && eips -f -g "$SPLASH"
+	[ -f "/mnt/us/timelit/$1.png" ] && eips -g "/mnt/us/timelit/$1.png"
+}
+
 while :; do
 	WANT=$(light_wanted)
 	if [ "$WANT" != "$LAST" ]; then
@@ -170,15 +196,17 @@ while :; do
 		LAST="$WANT"
 	fi
 
-	# Correct the clock once a day. tmd keeps time while the Kindle is online;
-	# this covers one that has been offline for a while. Detached, so a slow or
-	# unreachable server never stalls the clock.
+	# Correct the clock once a day, and every 15 minutes while the time is
+	# unconfirmed, so it recovers soon after the Wi-Fi comes back. LASTSYNC is
+	# written only when ntpd succeeds: it is the age of the last confirmation,
+	# not of the last attempt, and the stale-time notice is driven by it.
 	now=$(date +%s)
-	last=$(cat "$LASTSYNC" 2>/dev/null || echo 0)
-	if [ $((now - last)) -gt 86400 ]; then
-		echo "$now" > "$LASTSYNC"
+	if time_is_stale; then retry=900; else retry=86400; fi
+	lasttry=$(cat "$LASTTRY" 2>/dev/null || echo 0)
+	if [ $((now - lasttry)) -gt "$retry" ]; then
+		echo "$now" > "$LASTTRY"
 		killall ntpd 2>/dev/null
-		(/usr/bin/ntpd -q >/dev/null 2>&1 &)
+		( /usr/bin/ntpd -q >/dev/null 2>&1 && date +%s > "$LASTSYNC" ) &
 	fi
 
 	# Battery log, one line every five minutes. A day on battery can be read
@@ -189,8 +217,34 @@ while :; do
 		echo "$now" > "$BATTLOG.last"
 	fi
 
-	# The status page pauses the clock, so the next tick does not draw over it.
-	[ -f /mnt/us/timelit/paused ] || /mnt/us/timelit/timelit.sh
+	# Two conditions take the clock off the quotes: the battery is about to
+	# die, and the time has not been confirmed for STALE_DAYS. Both show the
+	# splash with a notice band, and both clear on their own: plugging in
+	# clears the first, a successful sync clears the second.
+	level=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
+	charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
+	case "$level" in ''|*[!0-9]*) level=100 ;; esac
+
+	want=""
+	if [ "$LOW_BATT" -gt 0 ] && [ "$charging" != "1" ] && [ "$level" -le "$LOW_BATT" ]; then
+		want=lowbatt
+	elif [ "$STALE_DAYS" -gt 0 ] && time_is_stale; then
+		want=staletime
+	fi
+
+	if [ -n "$want" ]; then
+		if [ "$(cat "$NOTICEFILE" 2>/dev/null)" != "$want" ]; then
+			# The notice owns the screen, so drop the status page's pause.
+			rm -f /mnt/us/timelit/paused
+			echo "$want" > "$NOTICEFILE"
+			draw_notice "$want"
+		fi
+	else
+		rm -f "$NOTICEFILE"
+		# The status page pauses the clock, so the next tick does not draw
+		# over it.
+		[ -f /mnt/us/timelit/paused ] || /mnt/us/timelit/timelit.sh
+	fi
 
 	# Sleep to the next minute boundary rather than a flat 55 seconds. A flat
 	# sleep drifts: the work takes a second or two, so the tick walks forward

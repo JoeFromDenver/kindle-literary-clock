@@ -113,3 +113,33 @@ someone notices, and the last page stays on the panel. Set
 The clock writes the level and the charging flag to
 `/mnt/us/timelit/battery.log` every five minutes, so the real curve for your
 device is there after a day.
+
+At `LOW_BATT` (2%) the clock stops showing quotes and puts the splash up with a
+BATTERY LOW band, so the last thing on the panel is a warning rather than a
+random quote. It resumes by itself when the charger is connected.
+
+## Time
+
+The clock keeps time from the Kindle's own clock and confirms it with `ntpd`
+once a day, which needs Wi-Fi. If it has not had a successful sync for
+`STALE_DAYS` (7 days), it stops showing quotes and puts the splash up with a
+TIME NOT CONFIRMED band, because a clock that is quietly wrong is worse than one
+that admits it.
+
+- **It clears itself** on the next successful sync. While stale, the clock
+  retries every 15 minutes instead of once a day, so it recovers within a
+  quarter of an hour of the network coming back.
+- **A dead RTC counts as stale.** A Kindle that sat with a flat battery can boot
+  with a 1970 clock. The year check catches that even though the age of the last
+  sync looks fine.
+- **To clear it by hand**, set the time and record the confirmation:
+
+  ```
+  date -s "2026-12-18 21:00:00"
+  date +%s > /mnt/us/timelit/lastsync
+  ```
+
+  The clock picks it up on the next tick.
+- **`lastsync` is the last success, `lastsync.try` the last attempt.** Writing
+  the attempt instead of the success is what makes a device that never reached a
+  server look confirmed, which is the failure the notice exists to catch.
