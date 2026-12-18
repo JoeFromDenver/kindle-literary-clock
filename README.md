@@ -52,7 +52,8 @@ Kindle/
     clock/
     images/
       758x1024/
-        00/ 01/ ... 23/   <- 30,585 .png files, split by hour
+        00/ 01/ ... 23/   <- 30,208 .png files, split by hour
+        splash.png  status.png  lowbatt.png  staletime.png
 ```
 
 The pages are split into hour directories because a FAT32 directory holds at
@@ -102,16 +103,10 @@ The frontlight is off between 22:00 and 06:00, so the clock does not glow in a
 dark room. A tap on the top strip overrides that until the next window.
 
 The splash is the easiest thing to personalise. `generator/make_splash.py`
-renders one at the right size:
-
-```
-python3 make_splash.py 758 1024 splash.png potter
-python3 make_splash.py 600 800  splash.png princess
-```
-
-Copy the result to `/mnt/us/timelit/splash.png`, or anywhere else and point
-`SPLASH` at it. The size has to match the panel, because `eips` draws it at the
-top left with no scaling.
+renders one at the right size, and the section on [the splash](#the-splash) below
+has the flags. Copy the result to `/mnt/us/timelit/splash.png`, or anywhere else
+and point `SPLASH` at it. The size has to match the panel, because `eips` draws
+it at the top left with no scaling.
 
 The installer also asks for your timezone: a menu of regions and cities, 65 zones
 in total. To change it later, edit `TZFILE` and reboot, or run `install.sh` again.
@@ -126,15 +121,16 @@ If your Kindle has a touchscreen, there are a few controls.
 | Gesture | What it does |
 |---|---|
 | Hold 3 s anywhere | Status page: Wi-Fi, signal, address, battery, uptime |
-| Tap the top zone on the status page | Back to the clock |
-| Tap the bottom zone on the status page | Hand the screen to the Kindle menu |
+| Tap anywhere on the status page | Back to the clock |
+| Hold 2 s anywhere on the status page | Hand the screen to the Kindle menu |
 | Tap the top strip | Frontlight on or off (Paperwhite only) |
 | Tap the left third | Previous quote for this minute |
 | Tap the right third | Next quote for this minute |
 
 The status page opens while your finger is still down, so the screen changing is
-the signal to let go. Both zones flash black before they act, because an e-ink
-panel cannot animate and a tap with no feedback looks like nothing happened.
+the signal to let go. A tap on it returns to the clock, and the page appearing is
+the feedback, so there is no flash to wait for. A hold flashes the panel once,
+then hands over.
 
 The reader is `clock/touch.sh`. It handles every model we have tested, and
 [docs/touch.md](docs/touch.md) explains what differs between them and how to add
@@ -142,8 +138,8 @@ a new one.
 
 ## Getting the Kindle menu back
 
-Hold for three seconds, then tap the bottom zone. The clock stops, the Kindle
-menu starts, and you can change Wi-Fi or read a book.
+Hold for three seconds to open the status page, then hold again for two seconds.
+The clock stops, the Kindle menu starts, and you can change Wi-Fi or read a book.
 
 To come back, tap **Lit Clock**: in the library on a Kindle Touch, or in KUAL on
 a Paperwhite 1. The clock returns with the splash, and the menu stops.
@@ -260,7 +256,7 @@ Plot how many quotes exist for each minute of the day and a pattern appears:
 ![How many quotes exist for each minute](docs/coverage.png)
 
 The dark stripes are :00, :15, :30 and :45. Writers name quarter hours far more
-often than odd minutes, so midnight is easy to fill and 11:47 is hard. 
+often than odd minutes, so midnight is easy to fill and 11:47 is hard.
 
 ## How it works
 
@@ -270,12 +266,15 @@ often than odd minutes, so midnight is easy to fill and 11:47 is hard.
   frontlight, clears the screen, and loops.
 - `timelit.sh` runs once a minute. It works out the minute, picks a page, and
   draws it with `eips`.
-- `touch.sh` reads the touchscreen and maps taps to zones.
-- Every fifth page uses a full screen update, which flashes to clear ghosting.
+- `touch.sh` reads the touchscreen. A tap steps the quote, a hold opens the
+  status page.
+- A new minute is drawn with a full screen update, which flashes to clear
+  ghosting. Stepping through the quotes for the same minute uses a partial
+  update, so it does not flash.
 - Timezones are on the USB partition, read through `TZ=`, which lets the clock
   adjust to daylight saving on its own.
 - `install.sh` writes `/etc/ntp.conf`, and `clock.sh` runs `ntpd -q` once a day,
-  so an offline Kindle can still keep the time.
+  so a Kindle that has been offline is corrected as soon as it is back on Wi-Fi.
 
 Displaying each quote as an image uses very little power and doesn't require
 Internet access, but the clock keeps the screen awake and redraws once a minute,
