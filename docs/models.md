@@ -22,8 +22,9 @@ day. Not that it ought to work.
 ## What differs by model
 
 **Kindle Touch.** No frontlight, so `flIntensity` does not exist and the
-brightness settings do nothing. No Python either, so `touch.py` cannot run and
-the touch zones are Paperwhite-only. The clock itself works the same.
+brightness settings do nothing. No Python either, so the older `touch.py` reader
+cannot run; `touch.sh` is the reader on both models, so the touch zones work.
+The clock itself works the same.
 
 **Getting SSH onto a Touch is harder than on a Paperwhite.** The Settings menu
 refuses the USBNetwork package on 5.3.7.3 even though the package lists the

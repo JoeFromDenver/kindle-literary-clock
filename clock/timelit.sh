@@ -1,7 +1,7 @@
 #!/bin/sh
 # Kindle literary clock: draw the page for the current minute.
 #
-# Called once a minute by clock.sh, and on demand by touch.py:
+# Called once a minute by clock.sh, and on demand by touch.sh:
 #
 #     timelit.sh          the normal tick
 #     timelit.sh next     the next quote for this minute

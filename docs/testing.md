@@ -57,6 +57,9 @@ attribution, and the touch strip height.
    Then `echo 1 > /mnt/us/timelit/lastsync` and wait a minute: the splash should
    come up with TIME NOT CONFIRMED. `date +%s > /mnt/us/timelit/lastsync` clears
    it on the next tick.
+   `scripts/test-notice.sh` does all four transitions with a stubbed power
+   daemon and captures the panel at each one, if you would rather not drain a
+   battery to see them.
 8. **Reboot again.** Everything above should come back on its own.
 9. **Uninstall.** `sh /mnt/us/kindle-clock/uninstall.sh` should bring the Kindle
    menu back. Reinstall afterwards.
