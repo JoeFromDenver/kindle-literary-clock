@@ -51,7 +51,7 @@ say "installing from $SRC"
 # --- 1. the clock ---------------------------------------------------------
 say "installing the clock"
 mkdir -p /mnt/us/timelit/tz /mnt/us/timelit/images/metadata
-for f in timelit.sh clock.sh touch.py touch.sh status.sh settings.sh litclock-run.sh; do
+for f in timelit.sh clock.sh touch.py touch.sh status.sh settings.sh litclock-run.sh make_index.sh; do
 	if [ -f "/mnt/us/timelit/$f" ]; then
 		cp "/mnt/us/timelit/$f" "/mnt/us/timelit/$f.bak-$STAMP"
 	fi
@@ -73,6 +73,32 @@ cp -R "$SRC/clock/tz/." /mnt/us/timelit/tz/
 # Kindle mode. It is per panel, so it comes from the image set.
 if [ -f "$SRC/images/$PANEL/splash.png" ]; then
 	cp "$SRC/images/$PANEL/splash.png" /mnt/us/timelit/splash.png
+fi
+
+# The status page frame. status.sh writes the live values onto it.
+if [ -f "$SRC/images/$PANEL/status.png" ]; then
+	cp "$SRC/images/$PANEL/status.png" /mnt/us/timelit/status.png
+fi
+
+# The splash is also the sleep and shutdown screen, so a Kindle that runs out of
+# battery shows it instead of the last clock page.
+#
+# Three surfaces: the low-level critical battery screen that `f_display critbatt`
+# draws, the blanket shutdown module (critbatt, reboot, shipping, cust_service),
+# and the blanket screensaver module. The blanket images are per panel and named
+# bg_<size>_*, so the globs cover both models.
+if [ -f /mnt/us/timelit/splash.png ]; then
+	say "installing the splash as the sleep and shutdown screen"
+	cp /mnt/us/timelit/splash.png /var/local/eink/images/critbatt.png
+	mntroot rw >/dev/null 2>&1 || true
+	for f in /usr/share/blanket/shutdown/bg_*_critbatt.png \
+	         /usr/share/blanket/shutdown/bg_*_reboot.png \
+	         /usr/share/blanket/shutdown/bg_*_shipping.png \
+	         /usr/share/blanket/shutdown/bg_*_cust_service.png \
+	         /usr/share/blanket/screensaver/bg_*_ss*.png; do
+		[ -f "$f" ] && cp /mnt/us/timelit/splash.png "$f"
+	done
+	mntroot ro >/dev/null 2>&1 || true
 fi
 
 # The way back from Kindle mode. A .sh in documents is indexed as a book and
@@ -197,6 +223,15 @@ fi
 
 COUNT=$(find /mnt/us/timelit/images/metadata -type f -name '*.png' 2>/dev/null | wc -l)
 say "$COUNT pages installed"
+
+# The per-minute index. timelit.sh reads minutes/HHMM instead of listing the
+# hour directory, which costs 160-400 ms on this CPU once a minute. It falls
+# back to the listing when the index is missing, so this is an optimisation,
+# but it is the largest single cost in a tick and it belongs in the install.
+if [ "$COUNT" -gt 0 ]; then
+	say "indexing the pages by minute"
+	sh /mnt/us/timelit/make_index.sh /mnt/us/timelit/images/metadata /mnt/us/timelit/minutes
+fi
 
 # --- 3. the boot job ------------------------------------------------------
 # An upstart job on the system partition. It starts the clock once the Kindle

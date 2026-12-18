@@ -24,13 +24,17 @@ CONF=/mnt/us/timelit/clock.conf
 : "${REFRESH_EVERY:=5}"
 
 IMAGES=/mnt/us/timelit/images/metadata
+MINUTES=/mnt/us/timelit/minutes
 COUNTER=/mnt/us/timelit/pagecount
 STATE=/mnt/us/timelit/clockisticking
 INDEX=/mnt/us/timelit/pageindex
 LASTMINS=/mnt/us/timelit/lastminute
 
-# The minute of the day, in the configured zone.
-MinuteOTheDay="$(TZ="$TZFILE" date +%H%M)"
+# The minute of the day and the day of the year, in the configured zone. One
+# call, because each fork costs about 15 ms on this CPU.
+now=$(TZ="$TZFILE" date +%H%M:%j)
+MinuteOTheDay=${now%%:*}
+day=${now#*:}
 
 # One count per drawn page. It drives both the rotation through the quotes for
 # a minute and the periodic full refresh.
@@ -43,11 +47,16 @@ echo "$count" > "$COUNTER"
 
 # Collect the pages for this minute. Some minutes have dozens of quotes.
 #
-# The set is laid out as HH/quote_HHMM_N.png, so the hour directory is a direct
-# lookup. A recursive find over 30,000 files costs about six seconds on this
-# CPU, once a minute, for nothing.
+# The index holds every path for a minute on one line, so this is a single read
+# with no fork. Listing the hour directory instead costs 160-400 ms on this CPU,
+# once a minute, and it was the largest cost in a tick.
 HH=${MinuteOTheDay%??}
-LIST=$(ls "$IMAGES/$HH"/quote_${MinuteOTheDay}_*.png 2>/dev/null)
+LIST=""
+[ -f "$MINUTES/$MinuteOTheDay" ] && read -r LIST < "$MINUTES/$MinuteOTheDay"
+if [ -z "$LIST" ]; then
+	# No index, or an index older than the image set.
+	LIST=$(ls "$IMAGES/$HH"/quote_${MinuteOTheDay}_*.png 2>/dev/null)
+fi
 if [ -z "$LIST" ]; then
 	# A flat set from an older build has no hour directories.
 	LIST=$(find "$IMAGES" -name "quote_${MinuteOTheDay}_*.png" 2>/dev/null | sort)
@@ -69,7 +78,6 @@ fi
 # alone advances 1440 a day, and 1440 is divisible by 2, 3, 4, 5, 6, 8, 9, 10
 # and 12, so without the day the same quote would come up every day at the same
 # minute. Adding the day moves the index on by one each day.
-day=$(TZ="$TZFILE" date +%j)
 while :; do
 	case "$day" in
 	0?*) day=${day#0} ;;

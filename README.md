@@ -244,6 +244,12 @@ Ornaments are `none`, `clock` and `hallows`. Copy the result to
 `/mnt/us/timelit/splash.png`, or anywhere else and point `SPLASH` at it. The size
 has to match the panel, because `eips` draws it at the top left with no scaling.
 
+The installer also copies the splash over the sleep and shutdown screens, so a
+Kindle that runs out of battery shows it instead of the last clock page. That is
+three surfaces: the low-level critical battery screen, the blanket shutdown
+images (critbatt, reboot, shipping, cust_service) and the blanket screensaver.
+Re-run `install.sh` after changing the splash to update them.
+
 ## Where the quotes come from
 
 The library began as the Guardian's crowdsourced list and has been growing since.

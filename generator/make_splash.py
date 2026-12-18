@@ -15,6 +15,9 @@ All the text is arguments, so a personal splash never has to live in the repo:
         --footer "I solemnly swear that I am up to no good." \
         --ornament hallows
 
+`--names2` adds a second line under the first, for a family rather than a
+couple.
+
 Ornaments: none, clock, hallows.
 """
 import argparse
@@ -51,7 +54,7 @@ def draw_hallows(d, cx, cy, R, w):
     d.line([apex, (cx, cy + R / 2)], fill=0, width=w)
 
 
-def render(W, H, out, title, line, names, footer, ornament):
+def render(W, H, out, title, line, names, names2, footer, ornament):
     img = Image.new("L", (W, H), 255)
     d = ImageDraw.Draw(img)
     s = H / 800.0
@@ -95,9 +98,19 @@ def render(W, H, out, title, line, names, footer, ornament):
     elif ornament == "hallows":
         draw_hallows(d, W / 2.0, 330 * s, 95 * s, w)
 
-    center(line, fit(line, ITAL, 52, W - 2 * margin), 520 * s, fill=0)
-    center(names, fit(names, FONT, 20, W - 2 * margin), 620 * s, fill=60, tracking=4 * s)
-    center(footer, fit(footer, ITAL, 22, W - 2 * margin), 700 * s, fill=110)
+    # With no ornament the block sits higher, or the top half is empty.
+    if ornament == "none":
+        line_y, names_y, names2_y, footer_y = 340, 440, 480, 620
+    else:
+        line_y, names_y, names2_y, footer_y = 500, 600, 640, 710
+
+    center(line, fit(line, ITAL, 52, W - 2 * margin), line_y * s, fill=0)
+    center(names, fit(names, FONT, 20, W - 2 * margin), names_y * s, fill=60, tracking=4 * s)
+    if names2:
+        center(names2, fit(names2, FONT, 20, W - 2 * margin), names2_y * s, fill=60, tracking=4 * s)
+        center(footer, fit(footer, ITAL, 22, W - 2 * margin), footer_y * s, fill=110)
+    else:
+        center(footer, fit(footer, ITAL, 22, W - 2 * margin), (footer_y - 10) * s, fill=110)
 
     img.save(out, "PNG", optimize=True)
     print(out, img.size, img.mode)
@@ -111,7 +124,8 @@ if __name__ == "__main__":
     ap.add_argument("--title", default="A LITERARY CLOCK")
     ap.add_argument("--line", default="Every minute, a line from a book.")
     ap.add_argument("--names", default="")
+    ap.add_argument("--names2", default="")
     ap.add_argument("--footer", default="")
     ap.add_argument("--ornament", default="clock", choices=["none", "clock", "hallows"])
     a = ap.parse_args()
-    render(a.width, a.height, a.out, a.title, a.line, a.names, a.footer, a.ornament)
+    render(a.width, a.height, a.out, a.title, a.line, a.names, a.names2, a.footer, a.ornament)

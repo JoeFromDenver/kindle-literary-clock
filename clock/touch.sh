@@ -50,30 +50,73 @@ TOP_STRIP=140   # y below which a tap means the frontlight
 [ -f "$CONF" ] && . "$CONF"
 : "${FL_INTENSITY:=8}"
 
-# The touchscreen is not always event0, and the name is the only stable handle.
+# The touchscreen is not always event0, and its name differs by model, so pick
+# it by capability instead: the device whose ABS bitmask carries a position
+# axis. ABS_MT_POSITION_X (53) means multi-touch; ABS_X (0) means the older
+# single-touch drivers. Multi-touch wins when both are present.
+#
+# The bitmask is printed as hex words, most significant first, and the word
+# width follows the kernel: 8 hex digits on 32-bit ARM, 16 on 64-bit. Joining
+# the words into one string makes the bit position independent of that.
 find_touch() {
 	awk '
-		/^N: Name=/ { name = $0 }
-		/^H: Handlers=/ {
-			if (name ~ /zforce|cyttsp/) {
-				for (i = 1; i <= NF; i++)
-					if ($i ~ /^event[0-9]+$/) { print "/dev/input/" $i; exit }
+	function bit(s, b,   L, pos, d, v) {
+		L = length(s)
+		pos = L - int(b / 4)
+		if (pos < 1) return 0
+		d = tolower(substr(s, pos, 1))
+		v = index("0123456789abcdef", d) - 1
+		if (v < 0) return 0
+		return int(v / (2 ^ (b % 4))) % 2
+	}
+	function flush(   ev, n, w, i) {
+		if (abs != "" && (bit(abs, 53) || bit(abs, 0))) {
+			ev = ""
+			n = split(h, w, " ")
+			for (i = 1; i <= n; i++)
+				if (w[i] ~ /^event[0-9]+$/) ev = w[i]
+			if (ev != "") {
+				if (bit(abs, 53) && !best_mt) { best = ev; best_mt = 1 }
+				else if (best == "") best = ev
 			}
 		}
+		h = ""; abs = ""
+	}
+	/^I: Bus=/ { flush() }
+	/^H: Handlers=/ { h = $0 }
+	/^B: ABS=/ {
+		s = ""
+		for (i = 3; i <= NF; i++) s = s $i
+		abs = s
+	}
+	END { flush(); if (best != "") print "/dev/input/" best }
 	' /proc/bus/input/devices 2>/dev/null
 }
 
 # The raw axis maximum. 0 means the driver already reports panel pixels.
 raw_max() {
 	case "$1" in
-	*zforce*) echo 4095 ;;
-	*)        echo 0 ;;
+	*zforce*)  echo 4095 ;;
+	*cyttsp*)  echo 0 ;;
+	*mxc_ts*)  echo 4095 ;;
+	*goodix*)  echo 4095 ;;
+	*ft5x06*)  echo 4095 ;;
+	*egalax*)  echo 4095 ;;
+	*atmel*)   echo 4095 ;;
+	*)         echo 0 ;;
 	esac
 }
 
-TOUCH_NAME=$(awk '/^N: Name=/ { name = $0 } /^H: Handlers=/ { if (name ~ /zforce|cyttsp/) { print name; exit } }' /proc/bus/input/devices 2>/dev/null)
 DEV=$(find_touch)
 [ -n "$DEV" ] || DEV=/dev/input/event0
+# The driver name comes from sysfs, so it always belongs to the device we chose.
+TOUCH_NAME=$(cat "/sys/class/input/${DEV##*/}/device/name" 2>/dev/null)
+
+# Test hooks. Pointing the reader at a FIFO of synthetic events exercises the
+# whole state machine, timers included, without a finger on the panel; the name
+# has to be given too, because a FIFO has no sysfs entry to read it from.
+[ -n "$TOUCH_DEV" ] && DEV=$TOUCH_DEV
+[ -n "$TOUCH_NAME_OVERRIDE" ] && TOUCH_NAME=$TOUCH_NAME_OVERRIDE
 RAW_MAX=$(raw_max "$TOUCH_NAME")
 
 PANEL_W=$(eips -i 2>/dev/null | grep 'xres:' | sed 's/.*xres:[^0-9]*\([0-9][0-9]*\).*/\1/')
@@ -111,14 +154,21 @@ rm -f "$SHOWN" "$LAUNCH"
 x=0
 y=0
 down=0
+have_btn=0
 
 # Scale a raw axis to panel pixels. Devices that already report pixels pass
 # through unchanged.
 to_px() {
+	v=$1
+	span=$2
 	if [ "$RAW_MAX" -gt 0 ]; then
-		echo $(( $1 * $2 / RAW_MAX ))
+		echo $(( v * span / RAW_MAX ))
+	elif [ "$v" -gt "$span" ]; then
+		# A driver with no table entry, reporting raw units. 4095 is the common
+		# maximum, and the result only has to be right to a third of the panel.
+		echo $(( v * span / 4095 ))
 	else
-		echo "$1"
+		echo "$v"
 	fi
 }
 
@@ -153,24 +203,45 @@ while :; do
 	type=$((tc & 65535))
 	code=$((tc >> 16))
 
-	# Coordinates.
+	# Coordinates. Multi-touch drivers send ABS_MT_POSITION_X/Y; the older
+	# single-touch ones send ABS_X/Y. Accept both.
 	if [ "$type" = 3 ]; then
 		case "$code" in
-		53) x=$val ;;
-		54) y=$val ;;
+		53|0) x=$val ;;
+		54|1) y=$val ;;
 		esac
 	fi
 
-	# Press. cyttsp sends BTN_TOUCH, zforce sends the MT tracking id, and a
-	# reader that waits for only one of them never arms on the other.
+	# Press. There is no single signal across models: BTN_TOUCH on cyttsp,
+	# ABS_MT_TRACKING_ID on zforce, BTN_TOOL_FINGER on some. Any of them arms
+	# the state machine, and the `down` guard makes a second signal for the
+	# same touch harmless.
 	pressed=0
 	released=0
-	if [ "$type" = 1 ] && [ "$code" = 330 ]; then
-		[ "$val" = 1 ] && pressed=1
-		[ "$val" = 0 ] && released=1
-	elif [ "$type" = 3 ] && [ "$code" = 57 ]; then
-		[ "$val" = 0 ] && pressed=1
-		[ "$val" = -1 ] && released=1
+	if [ "$type" = 1 ]; then
+		case "$code" in
+		330|325)   # BTN_TOUCH, BTN_TOOL_FINGER
+			have_btn=1
+			[ "$val" = 1 ] && pressed=1
+			[ "$val" = 0 ] && released=1
+			;;
+		esac
+	elif [ "$type" = 3 ]; then
+		case "$code" in
+		57)   # ABS_MT_TRACKING_ID: -1 is a lift, anything else is a contact
+			have_btn=1
+			[ "$val" = -1 ] && released=1
+			[ "$val" -ge 0 ] && pressed=1
+			;;
+		24|58)   # ABS_PRESSURE, ABS_MT_PRESSURE
+			# Only for drivers that send neither of the above. Some report 0
+			# mid-touch, which would fake a release and break the hold.
+			if [ "$have_btn" = 0 ]; then
+				[ "$val" -gt 0 ] && pressed=1
+				[ "$val" = 0 ] && released=1
+			fi
+			;;
+		esac
 	fi
 
 	if [ "$pressed" = 1 ] && [ "$down" = 0 ]; then
