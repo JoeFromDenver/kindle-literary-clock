@@ -92,6 +92,10 @@ eips -c
 # not a blank screen.
 [ -f "$SPLASH" ] && eips -f -g "$SPLASH"
 
+# A notice left by the previous run is stale: the panel was just cleared, so
+# drop the flag and let the first tick decide and redraw it.
+rm -f /mnt/us/timelit/notice
+
 # Touch zones. The framework is stopped, so the touchscreen is free. The PID
 # file in the reader keeps a restart from starting a second one. touch.sh
 # handles every model we have tested and is the default; touch.py is the older
