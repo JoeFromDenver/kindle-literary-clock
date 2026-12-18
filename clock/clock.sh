@@ -171,14 +171,17 @@ BATTLOG=/mnt/us/timelit/battery.log
 # True when the time has not been confirmed for STALE_DAYS, or when the clock
 # is running on a dead RTC. The year check catches a device that booted with no
 # time at all: its epoch is near zero, so the age of the last sync looks fine.
+# One date call, because each fork costs about 15 ms on this CPU.
 time_is_stale() {
-	year=$(date +%Y)
-	[ "$year" -lt 2020 ] && return 0
+	stamp=$(date +%Y:%s)
+	yr=${stamp%%:*}
+	ep=${stamp#*:}
+	[ "$yr" -lt 2020 ] && return 0
 	last=$(cat "$LASTSYNC" 2>/dev/null)
 	case "$last" in
 	''|*[!0-9]*) return 1 ;;
 	esac
-	[ $(( $(date +%s) - last )) -gt $((STALE_DAYS * 86400)) ]
+	[ $((ep - last)) -gt $((STALE_DAYS * 86400)) ]
 }
 
 # The splash with a notice band across the top. The band is a full-width strip
@@ -201,7 +204,7 @@ while :; do
 	# written only when ntpd succeeds: it is the age of the last confirmation,
 	# not of the last attempt, and the stale-time notice is driven by it.
 	now=$(date +%s)
-	if time_is_stale; then retry=900; else retry=86400; fi
+	if time_is_stale; then stale=1; retry=900; else stale=0; retry=86400; fi
 	lasttry=$(cat "$LASTTRY" 2>/dev/null || echo 0)
 	if [ $((now - lasttry)) -gt "$retry" ]; then
 		echo "$now" > "$LASTTRY"
@@ -228,7 +231,7 @@ while :; do
 	want=""
 	if [ "$LOW_BATT" -gt 0 ] && [ "$charging" != "1" ] && [ "$level" -le "$LOW_BATT" ]; then
 		want=lowbatt
-	elif [ "$STALE_DAYS" -gt 0 ] && time_is_stale; then
+	elif [ "$STALE_DAYS" -gt 0 ] && [ "$stale" = 1 ]; then
 		want=staletime
 	fi
 
