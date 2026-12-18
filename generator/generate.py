@@ -108,14 +108,34 @@ def is_generic_phrase(phrase):
     return any(w in p for w in PERIOD_WORDS)
 
 
+def find_phrase(text, phrase):
+    """Span of the phrase in the text, tolerant of how the corpus and the quote
+    disagree.
+
+    The corpus phrase and the text differ on apostrophes (straight against
+    curly), hyphens ("twenty-three" against "twenty three") and spacing, and an
+    exact find leaves the page with no highlight at all: 296 of the 30,188 rows.
+    Normalise the punctuation one character for one, so the span still indexes
+    the text that gets drawn, and allow any non-word run between the words.
+    """
+    def norm(s):
+        for a, b in (("\u2019", "'"), ("\u2018", "'"), ("\u201c", '"'),
+                     ("\u201d", '"'), ("\u2014", "-"), ("\u2013", "-")):
+            s = s.replace(a, b)
+        return s
+
+    t = norm(text).lower()
+    words = [w for w in re.split(r"[\s\-]+", norm(phrase).lower()) if w]
+    if not words:
+        return None
+    m = re.search(r"\W*".join(re.escape(w) for w in words), t)
+    return m.span() if m else None
+
+
 def tokenize(quote, phrase):
     """Split into (word, bold) tokens, bolding the first occurrence of phrase."""
     text = clean(quote)
-    bold_span = None
-    if phrase:
-        idx = text.lower().find(phrase.lower())
-        if idx >= 0:
-            bold_span = (idx, idx + len(phrase))
+    bold_span = find_phrase(text, phrase) if phrase else None
 
     tokens = []
     pos = 0
