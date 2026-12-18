@@ -101,8 +101,8 @@ reboot
 
 On battery the clock keeps the screen awake and redraws once a minute, and that
 is what costs. Measured on a Kindle Touch over 25 hours: 3.2% an hour, about 29
-hours from full. A Paperwhite is in the same range. The middle of the discharge
-is steeper than the ends, so do not read the first few hours as the average.
+hours from full. The middle of the discharge is steeper than the ends, so do not
+read the first few hours as the average.
 
 **Leave it plugged in full-time.** The battery is a backup for a power cut, not
 a way to run the clock: one that dies after a day shows the wrong minute until
