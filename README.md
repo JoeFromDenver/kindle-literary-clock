@@ -196,15 +196,15 @@ Options:
 --limit 20                   stop after 20 pages
 ```
 
-`data/litclock_annotated.csv` is the starting library: 30,800 quotes covering all
+`data/litclock_annotated.csv` is the starting library: 30,188 quotes covering all
 1440 minutes of the day, consolidated from eight community collections and
 deduplicated. `data/herbert.csv` adds 20 Frank Herbert quotes, because I'm a
 lifelong fan. `data/princess_bride.csv` adds 16 from *The Princess Bride*.
 
 The generator prefers a quote that names a time over one that names a period.
 
-The full library is about 30,500 pages once the nsfw rows are skipped. For a
-lighter set, you can limit yourself to one page per minute:
+The full library is 30,208 pages, or 29,976 with `--sfw` to skip the 232 rows
+flagged nsfw. For a lighter set, you can limit yourself to one page per minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
