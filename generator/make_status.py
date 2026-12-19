@@ -100,7 +100,7 @@ def render(W, H, out, cell_w, cell_h):
 
     hint_font = font(ITAL, 14)
     center("Tap anywhere to return to the clock", hint_font, y(HINT_ROWS[0]), 0)
-    center("Hold for two seconds for the Kindle menu", hint_font, y(HINT_ROWS[1]), 110)
+    center("Hold for two seconds to power off", hint_font, y(HINT_ROWS[1]), 110)
 
     img.save(out, "PNG", optimize=True)
     print(out, img.size, img.mode, "cell", f"{cell_w}x{cell_h}",

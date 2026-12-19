@@ -122,24 +122,37 @@ If your Kindle has a touchscreen, there are a few controls.
 |---|---|
 | Hold 3 s anywhere | Status page: Wi-Fi, signal, address, battery, uptime |
 | Tap anywhere on the status page | Back to the clock |
-| Hold 2 s anywhere on the status page | Hand the screen to the Kindle menu |
+| Hold 2 s anywhere on the status page | Power the device off |
+| Hold 6 s anywhere on the clock | Hand the screen to the Kindle menu |
 | Tap the top strip | Frontlight on or off (Paperwhite only) |
 | Tap the left third | Previous quote for this minute |
 | Tap the right third | Next quote for this minute |
 
 The status page opens while your finger is still down, so the screen changing is
 the signal to let go. A tap on it returns to the clock, and the page appearing is
-the feedback, so there is no flash to wait for. A hold flashes the panel once,
-then hands over.
+the feedback, so there is no flash to wait for.
+
+The status page's hold is the one a stranger needs, so it powers off. The Kindle
+menu is the maintenance action, so it sits one hold deeper: six seconds from the
+clock, which passes through the status page at three and keeps going.
 
 The reader is `clock/touch.sh`. It handles every model we have tested, and
 [docs/touch.md](docs/touch.md) explains what differs between them and how to add
 a new one.
 
-## Getting the Kindle menu back
+## Turning it off
 
 Hold for three seconds to open the status page, then hold again for two seconds.
-The clock stops, the Kindle menu starts, and you can change Wi-Fi or read a book.
+The splash comes up with a POWERED OFF band and the device switches off, leaving
+that on the panel. Plug it in and press power to start it again.
+
+The band is the same one the clock uses for the other notices, so the screen still
+looks like the clock rather than a system dialog.
+
+## Getting the Kindle menu back
+
+Hold for six seconds. The clock stops, the Kindle menu starts, and you can change
+Wi-Fi or read a book.
 
 To come back, tap **Lit Clock**: in the library on a Kindle Touch, or in KUAL on
 a Paperwhite 1. The clock returns with the splash, and the menu stops.

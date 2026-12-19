@@ -16,12 +16,17 @@
 #
 #   on the clock
 #     hold 3 s anywhere            status page, opened while the finger is down
+#     hold 6 s anywhere            hand the screen to the Kindle framework
 #     tap the top strip            frontlight on or off (Paperwhite only)
 #     tap the left or right third  previous or next quote for this minute
 #
 #   on the status page
 #     tap anywhere                 back to the clock
-#     hold 2 s anywhere            hand the screen to the Kindle framework
+#     hold 2 s anywhere            power the device off
+#
+# The status page's hold is the one a stranger needs, so it powers off. The
+# Kindle menu is the maintenance action and sits one hold deeper, on the clock:
+# a 6 s hold passes through the status page at 3 s and keeps going.
 #
 # The status page opens on the hold, not the release, so the screen changing is
 # the signal to let go. That needs a timer beside the blocking read, which is
@@ -43,6 +48,7 @@ NOTICE=/mnt/us/timelit/notice
 TIMELIT=/mnt/us/timelit/timelit.sh
 STATUS=/mnt/us/timelit/status.sh
 SETTINGS=/mnt/us/timelit/settings.sh
+POWEROFF=/mnt/us/timelit/poweroff.sh
 CONF=/mnt/us/timelit/clock.conf
 
 STATE=/tmp/touch.state      # clock | status
@@ -50,9 +56,11 @@ DOWN=/tmp/touch.down        # 1 while a finger is down
 SEQ=/tmp/touch.seq          # which press the pending timer belongs to
 SHOWN=/tmp/touch.shown      # 1 when the timer opened the status page
 LAUNCH=/tmp/touch.launch    # 1 when the timer started the Kindle menu
+POWERED=/tmp/touch.powered  # 1 when the timer started the power off
 
 LONG=3          # seconds held on the clock before the status page opens
-LAUNCH_HOLD=2   # seconds held on the status page before the Kindle menu starts
+MENU_HOLD=6     # seconds held on the clock before the Kindle menu starts
+LAUNCH_HOLD=2   # seconds held on the status page before the power off
 TOP_STRIP=140   # y below which a tap means the frontlight
 
 [ -f "$CONF" ] && . "$CONF"
@@ -263,22 +271,23 @@ while :; do
 		seq=$((seq + 1))
 		echo "$seq" > "$SEQ"
 		echo 1 > "$DOWN"
-		rm -f "$SHOWN" "$LAUNCH"
+		rm -f "$SHOWN" "$LAUNCH" "$POWERED"
 
 		if [ -f "$NOTICE" ]; then
 			# A notice owns the screen: no hold, no zones. The clock clears
 			# the flag when the condition does.
 			:
 		elif [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
-			# On the status page a hold opens the Kindle menu. settings.sh
-			# does the flash, the splash and the framework start, because it
-			# has to stop the clock first and that would kill this script.
+			# On the status page a hold powers the device off. poweroff.sh
+			# stops the clock, draws the splash with the notice and shuts
+			# down, because it has to stop the clock first and that would
+			# kill this script.
 			(
 				sleep $LAUNCH_HOLD
 				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
 				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
-				touch "$LAUNCH"
-				setsid sh "$SETTINGS" >/dev/null 2>&1 &
+				touch "$POWERED"
+				setsid sh "$POWEROFF" >/dev/null 2>&1 &
 			) &
 		else
 			# On the clock a hold opens the status page, while the finger is
@@ -289,8 +298,20 @@ while :; do
 				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
 				touch "$SHOWN"
 				touch "$PAUSE"
-				sh "$STATUS"
+				# The state flips before the draw, so a press while the page
+				# is still rendering is treated as a press on the status page.
 				echo status > "$STATE"
+				sh "$STATUS"
+			) &
+			# Holding on past the status page hands the screen to the Kindle
+			# menu. It is the maintenance action, so it sits deeper than the
+			# status page and deeper than the power off.
+			(
+				sleep $MENU_HOLD
+				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
+				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
+				touch "$LAUNCH"
+				setsid sh "$SETTINGS" >/dev/null 2>&1 &
 			) &
 		fi
 	elif [ "$released" = 1 ] && [ "$down" = 1 ]; then
@@ -300,6 +321,7 @@ while :; do
 		# A timer already acted on this press.
 		[ -f "$SHOWN" ] && { rm -f "$SHOWN"; continue; }
 		[ -f "$LAUNCH" ] && { rm -f "$LAUNCH"; exit 0; }
+		[ -f "$POWERED" ] && { rm -f "$POWERED"; exit 0; }
 
 		if [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
 			# A tap anywhere returns to the clock. The page appearing is the

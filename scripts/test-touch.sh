@@ -82,7 +82,7 @@ kill_all
 
 # --- phase 1: the state machine, driven through a FIFO --------------------
 mkfifo $D/ev
-TOUCH_DEV=$D/ev TOUCH_NAME_OVERRIDE=$NAME sh $T/touch.sh > $D/log 2>&1 &
+POWEROFF_DRY=1 TOUCH_DEV=$D/ev TOUCH_NAME_OVERRIDE=$NAME sh $T/touch.sh > $D/log 2>&1 &
 RPID=$!
 exec 4> $D/ev
 sleep 2
@@ -171,7 +171,7 @@ kill_all
 # --- phase 2: a driver that sends BTN_TOOL_FINGER -------------------------
 echo "--- press signal (finger)"
 mkfifo $D/ev2
-TOUCH_DEV=$D/ev2 TOUCH_NAME_OVERRIDE=finger sh $T/touch.sh > $D/log2 2>&1 &
+POWEROFF_DRY=1 TOUCH_DEV=$D/ev2 TOUCH_NAME_OVERRIDE=finger sh $T/touch.sh > $D/log2 2>&1 &
 RPID=$!
 exec 5> $D/ev2
 sleep 2
@@ -185,30 +185,43 @@ kill $RPID 2>/dev/null
 sleep 1
 kill_all
 
-# --- phase 3: a tap on the clock must not launch the Kindle menu ----------
-# The status page's 2 s hold arms a timer on the press. A tap returns to the
-# clock, and a press inside that window makes the stale timer fire with a
-# finger down, which hands the screen to the framework.
-echo "--- launch race"
+# --- phase 3: the power-off gesture, dry run ------------------------------
+# The reader is started with POWEROFF_DRY=1, so poweroff.sh draws the notice and
+# stops the clock but does not switch the device off.
+echo "--- power off (dry run)"
 mkfifo $D/ev3
-TOUCH_DEV=$D/ev3 TOUCH_NAME_OVERRIDE=$NAME sh $T/touch.sh > $D/log3 2>&1 &
+POWEROFF_DRY=1 TOUCH_DEV=$D/ev3 TOUCH_NAME_OVERRIDE=$NAME sh $T/touch.sh > $D/log3 2>&1 &
 RPID=$!
 exec 6> $D/ev3
 sleep 2
-rm -f /tmp/touch.launch
-cat $B/${NAME}_press.bin >&6
-sleep 4
-cat $B/${NAME}_release.bin >&6
-sleep 1
+rm -f /tmp/touch.powered
+
+# a. a tap on the clock must not arm the power off for a later press
 cat $B/${NAME}_tap_left.bin >&6
 sleep 1
 cat $B/${NAME}_press.bin >&6
 sleep 2
-if [ -f /tmp/touch.launch ]; then
-	no "a tap on the clock does not launch the Kindle menu"
-else
-	ok "a tap on the clock does not launch the Kindle menu"
-fi
+[ -f /tmp/touch.powered ] && no "a tap does not arm the power off" \
+	|| ok "a tap does not arm the power off"
+cat $B/${NAME}_release.bin >&6
+sleep 1
+
+# b. hold 3 s for the status page, then 2 s to power off
+cat $B/${NAME}_press.bin >&6
+sleep 4
+cat $B/${NAME}_release.bin >&6
+sleep 1
+st=$(cat /tmp/touch.state 2>/dev/null)
+[ "$st" = status ] && ok "hold opens the status page" \
+	|| no "hold opens the status page (state=$st)"
+
+cat $B/${NAME}_press.bin >&6
+sleep 6
+[ -f /tmp/touch.powered ] && ok "a hold on the status page powers off" \
+	|| no "a hold on the status page powers off"
+st=$(initctl status kindle_clock 2>/dev/null | head -1 | cut -d' ' -f2)
+[ "$st" = "stop/waiting" ] && ok "the clock stops for the power off" \
+	|| no "the clock stops for the power off (clock=$st)"
 cat $B/${NAME}_release.bin >&6
 sleep 1
 kill $RPID 2>/dev/null

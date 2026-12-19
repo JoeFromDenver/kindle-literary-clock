@@ -60,8 +60,14 @@ attribution, and the touch strip height.
    `scripts/test-notice.sh` does all four transitions with a stubbed power
    daemon and captures the panel at each one, if you would rather not drain a
    battery to see them.
-8. **Reboot again.** Everything above should come back on its own.
-9. **Uninstall.** `sh /mnt/us/kindle-clock/uninstall.sh` should bring the Kindle
+8. **Power off.** Hold for three seconds, then hold again for two seconds. The
+   splash should come up with a POWERED OFF band and the device should switch
+   off with it on the panel. Press power to start it again: the clock should be
+   back about a minute after boot.
+   `scripts/test-touch.sh` runs the gesture with `POWEROFF_DRY=1`, which draws
+   the notice and stops the clock without switching the device off.
+9. **Reboot again.** Everything above should come back on its own.
+10. **Uninstall.** `sh /mnt/us/kindle-clock/uninstall.sh` should bring the Kindle
    menu back. Reinstall afterwards.
 
 ## What to send back
