@@ -301,18 +301,25 @@ minute until someone notices. The charger also keeps the frontlight at
 
 ## When it cannot run
 
-Two conditions take the clock off the quotes and put the splash up with a band
-across the top, because a clock that is dying or wrong is worse than one that
-says so:
+Three conditions take the clock off the quotes and put the splash up with a band
+across the top, because a clock that is dying, wrong or not running at all is
+worse than one that says so:
 
 | Band | When | Clears |
 |---|---|---|
 | BATTERY LOW | the battery is at `LOW_BATT` and the cable is out | when the charger is connected |
 | TIME NOT CONFIRMED | no successful time sync for `STALE_DAYS`, or the clock booted with no time at all | on the next successful sync |
+| USB PARTITION MISSING | `/mnt/us` did not mount at boot, so there is nothing to run | when the partition mounts |
 
-Both are drawn over the splash, so the screen still looks like the clock rather
-than a system dialog, and both clear on their own: the clock checks once a
+The first two are drawn over the splash, so the screen still looks like the clock
+rather than a system dialog, and both clear on their own: the clock checks once a
 minute, so plugging the cable in is the whole fix for the first one.
+
+The third is drawn by the boot guard, which runs from the system partition
+because everything else lives on the partition that failed. It waits for the
+mount, tries a plain vfat mount itself if the framework's `fsp` did not manage
+one, and keeps retrying, so a partition that comes back starts the clock without
+a reboot. The reason is logged to `/var/local/timelit-boot.log`.
 
 The time is confirmed by `ntpd`, which needs Wi-Fi. While the time is stale the
 clock retries every 15 minutes instead of once a day, so it recovers within a

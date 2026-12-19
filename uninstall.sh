@@ -19,6 +19,8 @@ rm -f /mnt/us/timelit/clock.pid
 say "removing the boot job"
 mntroot rw >/dev/null 2>&1 || true
 rm -f /etc/init/kindle_clock.conf /etc/upstart/kindle_clock.conf
+rm -f /usr/sbin/timelit-boot.sh
+rm -rf /var/local/timelit
 mntroot ro >/dev/null 2>&1 || true
 
 say "removing the startup hook"

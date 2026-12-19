@@ -81,6 +81,23 @@ instead:
 nc -z <kindle-ip> 22
 ```
 
+## It sits on the splash and SSH is dead
+
+The screen shows the splash with **USB PARTITION MISSING** across the top, the
+Kindle is on Wi-Fi, and port 22 is closed. The user partition did not mount, so
+there is nothing to run: the framework has no library, `usbnet` has no `auto`
+file, and the clock job has no script.
+
+The usual cause is a power cut while the clock was writing, which leaves the FAT
+dirty. The boot guard tries a plain mount and keeps retrying, so plug the Kindle
+into a computer and let it mount, then restart it. If it still will not mount,
+the partition needs a filesystem check, which means the device's USB recovery
+mode rather than anything over the network.
+
+The clock unmounts the user partition before it powers off, so this should not
+happen from the power-off gesture. If it does, `/var/local/timelit-poweroff.log`
+says whether the unmount succeeded.
+
 ## I want the Kindle back
 
 ```

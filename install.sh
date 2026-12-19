@@ -51,7 +51,7 @@ say "installing from $SRC"
 # --- 1. the clock ---------------------------------------------------------
 say "installing the clock"
 mkdir -p /mnt/us/timelit/tz /mnt/us/timelit/images/metadata
-for f in timelit.sh clock.sh touch.py touch.sh status.sh settings.sh litclock-run.sh make_index.sh; do
+for f in timelit.sh clock.sh touch.py touch.sh status.sh settings.sh litclock-run.sh make_index.sh poweroff.sh; do
 	if [ -f "/mnt/us/timelit/$f" ]; then
 		cp "/mnt/us/timelit/$f" "/mnt/us/timelit/$f.bak-$STAMP"
 	fi
@@ -82,8 +82,9 @@ fi
 
 # The notice bands. Each is the top strip of the panel, drawn over the splash
 # when the battery is about to die, the time has not been confirmed, the device
-# is being powered off, or the clock is starting.
-for n in lowbatt staletime poweroff starting; do
+# is being powered off, the clock is starting, or the user partition did not
+# mount at boot.
+for n in lowbatt staletime poweroff starting nomount; do
 	if [ -f "$SRC/images/$PANEL/$n.png" ]; then
 		cp "$SRC/images/$PANEL/$n.png" "/mnt/us/timelit/$n.png"
 	fi
@@ -264,6 +265,17 @@ if [ -f "$JOBDIR/kindle_clock.conf" ]; then
 fi
 cp "$SRC/clock/kindle_clock.conf" "$JOBDIR/kindle_clock.conf"
 chmod 644 "$JOBDIR/kindle_clock.conf"
+
+# The boot guard runs from the system partition, because the job's exec has to
+# work when /mnt/us is the thing that failed. It keeps its own copy of the
+# splash and the no-partition band there for the same reason: the originals live
+# on the partition that may be missing.
+say "installing the boot guard"
+cp "$SRC/clock/boot-guard.sh" /usr/sbin/timelit-boot.sh
+chmod 755 /usr/sbin/timelit-boot.sh
+mkdir -p /var/local/timelit
+[ -f /mnt/us/timelit/splash.png ] && cp /mnt/us/timelit/splash.png /var/local/timelit/splash.png
+[ -f /mnt/us/timelit/nomount.png ] && cp /mnt/us/timelit/nomount.png /var/local/timelit/nomount.png
 mntroot ro >/dev/null 2>&1 || true
 
 # --- 4. optional: dos1's eventHandler -------------------------------------
