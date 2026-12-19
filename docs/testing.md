@@ -64,7 +64,7 @@ attribution, and the touch strip height.
    go. The panel should flash at two seconds, then the splash should come up with
    a POWERED OFF band and the device should switch off with it on the panel.
    Press the power button to start it again: the boot screen should say STARTING
-   and the clock should be back about a minute later.
+   and the clock should be back about two minutes later.
    `scripts/test-touch.sh` runs the gesture with `POWEROFF_DRY=1`, which draws
    the notice and stops the clock without switching the device off.
 9. **Reboot again.** Everything above should come back on its own.

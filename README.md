@@ -78,7 +78,7 @@ on overnight. You can always run this again later.
 reboot
 ```
 
-About a minute after your Kindle reboots the clock will take over. The boot
+About two minutes after your Kindle reboots the clock will take over. The boot
 screen says STARTING while it does, and the Kindle's own interface shouldn't
 appear.
 

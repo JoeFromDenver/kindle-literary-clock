@@ -33,7 +33,7 @@ KINDS = {
     "lowbatt": ("BATTERY LOW", "Plug in to keep the clock running"),
     "staletime": ("TIME NOT CONFIRMED", "Connect Wi-Fi to set the time"),
     "poweroff": ("POWERED OFF", "Plug in and press the power button to start"),
-    "starting": ("STARTING", "The clock takes about a minute"),
+    "starting": ("STARTING", "The clock takes about two minutes"),
 }
 
 
