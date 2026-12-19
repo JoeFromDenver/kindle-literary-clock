@@ -38,9 +38,16 @@ TITLE_ROW = 7
 RULE_TOP_ROW = 9
 TABLE_ROWS = [13, 16, 19, 22, 25]
 RULE_BOTTOM_ROW = 29
-HINT_ROWS = [33, 36]
+HINT_ROWS = [32, 34, 36]
 
 LABELS = ["Wi-Fi", "Signal", "Address", "Battery", "Uptime"]
+
+# The controls, as a two-column legend: the gesture, then what it does. Three
+# short lines read better than a sentence, and the durations are the whole
+# point, so they are the left column.
+HINTS = [("Tap anywhere", "back to the clock"),
+         ("Hold 2 s", "power off"),
+         ("Hold 6 s", "Kindle menu")]
 
 BASELINE = 10   # eips puts the baseline 10 px into the cell, on both panels
 
@@ -98,9 +105,11 @@ def render(W, H, out, cell_w, cell_h):
 
     d.line([(W * 0.18, y(RULE_BOTTOM_ROW)), (W * 0.82, y(RULE_BOTTOM_ROW))], fill=170, width=1)
 
-    hint_font = font(ITAL, 14)
-    center("Tap anywhere to return to the clock", hint_font, y(HINT_ROWS[0]), 0)
-    center("Hold for two seconds to power off", hint_font, y(HINT_ROWS[1]), 110)
+    gesture_font = font(ITAL, 13)
+    action_font = font(FONT, 13)
+    for row, (gesture, action) in zip(HINT_ROWS, HINTS):
+        d.text((W * 0.22, y(row)), gesture, font=gesture_font, fill=110, anchor="ls")
+        d.text((W * 0.48, y(row)), action, font=action_font, fill=0, anchor="ls")
 
     img.save(out, "PNG", optimize=True)
     print(out, img.size, img.mode, "cell", f"{cell_w}x{cell_h}",

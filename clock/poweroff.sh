@@ -27,6 +27,10 @@ for p in /proc/[0-9]*; do
 	*"/mnt/us/timelit/touch.sh"*) kill -9 "${p#/proc/}" 2>/dev/null ;;
 	esac
 done
+# A copy stuck in wait() does not take TERM, so its lock can outlive it. Clear
+# both locks rather than leave the next boot to find them.
+rm -f /mnt/us/timelit/clock.lock /mnt/us/timelit/clock.pid
+rm -f /mnt/us/timelit/touch.lock /mnt/us/timelit/touch.pid
 sleep 1
 
 # The splash with the notice band, the same way clock.sh draws the others.

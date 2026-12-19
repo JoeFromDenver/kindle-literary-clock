@@ -11,8 +11,8 @@ to a table and two small functions.
 |---|---|
 | Hold 3 s anywhere on the clock | Status page opens **while the finger is still down** |
 | Tap anywhere on the status page | Back to the clock |
-| Hold 2 s anywhere on the status page | Power the device off |
-| Hold 6 s anywhere on the clock | Hand the screen to the Kindle framework |
+| Hold 2 s on the status page, then let go | Power the device off |
+| Hold 6 s anywhere | Hand the screen to the Kindle framework |
 | Tap the top strip | Frontlight on or off (Paperwhite only) |
 | Tap the left third | Previous quote for this minute |
 | Tap the right third | Next quote for this minute |
@@ -27,12 +27,12 @@ bottom zone makes the user aim at a strip and then wait for a flash to learn
 whether they hit it. A tap anywhere returns to the clock, and the page appearing
 is the feedback, so there is no flash and no delay.
 
-**The status page's hold powers off; the Kindle menu sits one hold deeper.** The
-power off is the action a stranger needs, so it is the status page's hold. The
-menu is maintenance, so it is a six-second hold on the clock, which passes
-through the status page at three seconds and keeps going. Both are bound to the
-press that armed them, so neither fires for a tap. Both hints are printed on the
-page itself, because nothing else tells the user the hold exists.
+**The status page's hold flashes at two seconds, and the release acts.** A hold
+with no feedback feels broken, so the panel goes black at the threshold and the
+page comes back while the finger is still down. Letting go then powers the device
+off; holding on to six seconds hands the screen to the framework instead, so both
+actions share one press. The three controls are printed on the page as a legend,
+because nothing else tells the user they exist.
 
 ## What differs between models
 

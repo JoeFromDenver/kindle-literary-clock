@@ -89,8 +89,10 @@ lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
 eips -c
 
 # Show the splash while the first page renders, so a return from Kindle mode is
-# not a blank screen.
+# not a blank screen, and say that the clock is starting: the boot splash before
+# this one sits on the panel for about a minute with nothing to say.
 [ -f "$SPLASH" ] && eips -f -g "$SPLASH"
+[ -f /mnt/us/timelit/starting.png ] && eips -g /mnt/us/timelit/starting.png
 
 # A notice left by the previous run is stale: the panel was just cleared, so
 # drop the flag and let the first tick decide and redraw it.

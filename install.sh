@@ -81,9 +81,9 @@ if [ -f "$SRC/images/$PANEL/status.png" ]; then
 fi
 
 # The notice bands. Each is the top strip of the panel, drawn over the splash
-# when the battery is about to die, the time has not been confirmed, or the
-# device is being powered off.
-for n in lowbatt staletime poweroff; do
+# when the battery is about to die, the time has not been confirmed, the device
+# is being powered off, or the clock is starting.
+for n in lowbatt staletime poweroff starting; do
 	if [ -f "$SRC/images/$PANEL/$n.png" ]; then
 		cp "$SRC/images/$PANEL/$n.png" "/mnt/us/timelit/$n.png"
 	fi

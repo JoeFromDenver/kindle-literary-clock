@@ -194,19 +194,19 @@ POWEROFF_DRY=1 TOUCH_DEV=$D/ev3 TOUCH_NAME_OVERRIDE=$NAME sh $T/touch.sh > $D/lo
 RPID=$!
 exec 6> $D/ev3
 sleep 2
-rm -f /tmp/touch.powered
+rm -f /tmp/touch.powered /tmp/touch.armed
 
 # a. a tap on the clock must not arm the power off for a later press
 cat $B/${NAME}_tap_left.bin >&6
 sleep 1
 cat $B/${NAME}_press.bin >&6
 sleep 2
-[ -f /tmp/touch.powered ] && no "a tap does not arm the power off" \
+[ -f /tmp/touch.armed ] && no "a tap does not arm the power off" \
 	|| ok "a tap does not arm the power off"
 cat $B/${NAME}_release.bin >&6
 sleep 1
 
-# b. hold 3 s for the status page, then 2 s to power off
+# b. hold 3 s for the status page, then 2 s and release to power off
 cat $B/${NAME}_press.bin >&6
 sleep 4
 cat $B/${NAME}_release.bin >&6
@@ -216,14 +216,16 @@ st=$(cat /tmp/touch.state 2>/dev/null)
 	|| no "hold opens the status page (state=$st)"
 
 cat $B/${NAME}_press.bin >&6
-sleep 6
-[ -f /tmp/touch.powered ] && ok "a hold on the status page powers off" \
-	|| no "a hold on the status page powers off"
+sleep 3
+[ -f /tmp/touch.armed ] && ok "the hold arms the power off" \
+	|| no "the hold arms the power off"
+cat $B/${NAME}_release.bin >&6
+sleep 3
+[ -f /tmp/touch.powered ] && ok "the release powers off" \
+	|| no "the release powers off"
 st=$(initctl status kindle_clock 2>/dev/null | head -1 | cut -d' ' -f2)
 [ "$st" = "stop/waiting" ] && ok "the clock stops for the power off" \
 	|| no "the clock stops for the power off (clock=$st)"
-cat $B/${NAME}_release.bin >&6
-sleep 1
 kill $RPID 2>/dev/null
 sleep 1
 kill_all

@@ -23,10 +23,12 @@
 #   on the status page
 #     tap anywhere                 back to the clock
 #     hold 2 s anywhere            power the device off
+#     hold 6 s anywhere            hand the screen to the Kindle framework
 #
-# The status page's hold is the one a stranger needs, so it powers off. The
-# Kindle menu is the maintenance action and sits one hold deeper, on the clock:
-# a 6 s hold passes through the status page at 3 s and keeps going.
+# The status page's hold arms the power off at two seconds, with a flash so the
+# hold has feedback, and the release acts. Holding on past six seconds hands the
+# screen to the framework instead, so both actions share one press. The clock's
+# own six-second hold does the same thing without going through the status page.
 #
 # The status page opens on the hold, not the release, so the screen changing is
 # the signal to let go. That needs a timer beside the blocking read, which is
@@ -56,7 +58,8 @@ DOWN=/tmp/touch.down        # 1 while a finger is down
 SEQ=/tmp/touch.seq          # which press the pending timer belongs to
 SHOWN=/tmp/touch.shown      # 1 when the timer opened the status page
 LAUNCH=/tmp/touch.launch    # 1 when the timer started the Kindle menu
-POWERED=/tmp/touch.powered  # 1 when the timer started the power off
+ARMED=/tmp/touch.armed      # 1 when the hold reached the power-off threshold
+POWERED=/tmp/touch.powered  # 1 when the power off has started
 
 LONG=3          # seconds held on the clock before the status page opens
 MENU_HOLD=6     # seconds held on the clock before the Kindle menu starts
@@ -271,23 +274,37 @@ while :; do
 		seq=$((seq + 1))
 		echo "$seq" > "$SEQ"
 		echo 1 > "$DOWN"
-		rm -f "$SHOWN" "$LAUNCH" "$POWERED"
+		rm -f "$SHOWN" "$LAUNCH" "$ARMED" "$POWERED"
 
 		if [ -f "$NOTICE" ]; then
 			# A notice owns the screen: no hold, no zones. The clock clears
 			# the flag when the condition does.
 			:
 		elif [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
-			# On the status page a hold powers the device off. poweroff.sh
-			# stops the clock, draws the splash with the notice and shuts
-			# down, because it has to stop the clock first and that would
-			# kill this script.
+			# On the status page a hold arms the power off: the panel flashes
+			# at the threshold so the hold has feedback, and the release acts.
+			# poweroff.sh stops the clock, draws the splash with the notice
+			# and shuts down, because it has to stop the clock first and that
+			# would kill this script.
 			(
 				sleep $LAUNCH_HOLD
 				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
 				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
-				touch "$POWERED"
-				setsid sh "$POWEROFF" >/dev/null 2>&1 &
+				touch "$ARMED"
+				eips -d l=00,w=$PANEL_W,h=$PANEL_H -x 0 -y 0
+				sleep 1
+				# A release has already started the power off; only put the
+				# page back while the finger is still down.
+				[ -f "$ARMED" ] && [ "$(cat "$DOWN" 2>/dev/null)" = 1 ] && sh "$STATUS"
+			) &
+			# Holding on past the menu hold hands the screen to the framework
+			# instead, so the two actions share one press.
+			(
+				sleep $MENU_HOLD
+				[ "$(cat "$DOWN" 2>/dev/null)" = 1 ] || exit 0
+				[ "$(cat "$SEQ" 2>/dev/null)" = "$seq" ] || exit 0
+				touch "$LAUNCH"
+				setsid sh "$SETTINGS" >/dev/null 2>&1 &
 			) &
 		else
 			# On the clock a hold opens the status page, while the finger is
@@ -321,7 +338,13 @@ while :; do
 		# A timer already acted on this press.
 		[ -f "$SHOWN" ] && { rm -f "$SHOWN"; continue; }
 		[ -f "$LAUNCH" ] && { rm -f "$LAUNCH"; exit 0; }
-		[ -f "$POWERED" ] && { rm -f "$POWERED"; exit 0; }
+		# The hold reached the power-off threshold, so the release acts.
+		if [ -f "$ARMED" ]; then
+			rm -f "$ARMED"
+			touch "$POWERED"
+			setsid sh "$POWEROFF" >/dev/null 2>&1 &
+			exit 0
+		fi
 
 		if [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
 			# A tap anywhere returns to the clock. The page appearing is the
