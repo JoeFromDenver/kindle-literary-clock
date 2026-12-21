@@ -104,14 +104,17 @@ done
 # bg_<size>_*, so the globs cover both models.
 if [ -f /mnt/us/timelit/splash.png ]; then
 	say "installing the splash as the sleep and shutdown screen"
-	cp /mnt/us/timelit/splash.png /var/local/eink/images/critbatt.png
+	mkdir -p /var/local/eink/images
+	cp /mnt/us/timelit/splash.png /var/local/eink/images/critbatt.png \
+		|| warn "could not replace the critical battery image"
 	mntroot rw >/dev/null 2>&1 || true
 	for f in /usr/share/blanket/shutdown/bg_*_critbatt.png \
 	         /usr/share/blanket/shutdown/bg_*_reboot.png \
 	         /usr/share/blanket/shutdown/bg_*_shipping.png \
 	         /usr/share/blanket/shutdown/bg_*_cust_service.png \
 	         /usr/share/blanket/screensaver/bg_*_ss*.png; do
-		[ -f "$f" ] && cp /mnt/us/timelit/splash.png "$f"
+		# A firmware with none of these names must not abort the install.
+		{ [ -f "$f" ] && cp /mnt/us/timelit/splash.png "$f" ; } || true
 	done
 	mntroot ro >/dev/null 2>&1 || true
 fi

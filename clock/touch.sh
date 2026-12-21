@@ -92,8 +92,12 @@ find_touch() {
 		if (abs != "" && (bit(abs, 53) || bit(abs, 0))) {
 			ev = ""
 			n = split(h, w, " ")
-			for (i = 1; i <= n; i++)
+			for (i = 1; i <= n; i++) {
+				# The first handler is glued to the label:
+				# "H: Handlers=kbd event0". Strip it before matching.
+				sub(/^Handlers=/, "", w[i])
 				if (w[i] ~ /^event[0-9]+$/) ev = w[i]
+			}
 			if (ev != "") {
 				if (bit(abs, 53) && !best_mt) { best = ev; best_mt = 1 }
 				else if (best == "") best = ev
@@ -105,7 +109,19 @@ find_touch() {
 	/^H: Handlers=/ { h = $0 }
 	/^B: ABS=/ {
 		s = ""
-		for (i = 3; i <= NF; i++) s = s $i
+		# The first mask word is glued to the label: "B: ABS=6e58000 0".
+		# Start at field 2 and strip the prefix, or the high word is lost.
+		for (i = 2; i <= NF; i++) {
+			w = $i
+			if (i == 2) sub(/^ABS=/, "", w)
+			# The kernel prints each word without zero padding, so a high
+			# word of 0x6e58000 arrives as 7 characters and every bit
+			# position after it shifts. Pad each word to its 32-bit width
+			# before joining. On a 64-bit kernel the words are already 16
+			# characters and this leaves them alone.
+			while (length(w) < 8) w = "0" w
+			s = s w
+		}
 		abs = s
 	}
 	END { flush(); if (best != "") print "/dev/input/" best }
@@ -118,7 +134,10 @@ raw_max() {
 	*zforce*)  echo 4095 ;;
 	*cyttsp*)  echo 0 ;;
 	*mxc_ts*)  echo 4095 ;;
-	*goodix*)  echo 4095 ;;
+	# goodix on the Paperwhite 4 (5.17.1) reports panel pixels, measured:
+	# a tap on the centre of a 1072 wide panel reports x=536. Do not assume
+	# 12-bit here.
+	*goodix*)  echo 0 ;;
 	*ft5x06*)  echo 4095 ;;
 	*egalax*)  echo 4095 ;;
 	*atmel*)   echo 4095 ;;
