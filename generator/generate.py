@@ -198,12 +198,15 @@ def attribution(title, author, maxw):
     """
     sizes = list(range(ATTR_SIZE, 13, -2))
 
-    # 1. the whole credit on one line
-    for size in sizes:
-        f = load_font(FONT_ITALIC, size, 400)
-        one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
-        if f.getlength(one) <= maxw:
-            return [one], size
+    # 1. the whole credit on one line, unless the title itself carries a comma.
+    # "—New Yorker, The, Anonymous" reads as three names rather than a title and
+    # an author, so a comma in the title forces the two-line form below.
+    if "," not in title:
+        for size in sizes:
+            f = load_font(FONT_ITALIC, size, 400)
+            one = "\u2014%s, %s" % (title, author) if title else "\u2014%s" % author
+            if f.getlength(one) <= maxw:
+                return [one], size
 
     # 2. title above, author whole and alone on the bottom row
     for size in sizes:
@@ -254,6 +257,22 @@ def render(quote, phrase, title, author, out_path, align="top"):
         font_r, font_b, lines = layout(quote, phrase, size)
         lh = int(size * LINE_HEIGHT / BODY_SIZE)
         if MARGIN + len(lines) * lh <= BOTTOM_LIMIT:
+            # A short lone token on the last row is a widow: "p.m." alone under a
+            # line that had 200px to spare reads as a stray fragment, which is
+            # what the panel showed at 10:43. Step down until the row disappears,
+            # but only for a genuinely short token, so a long word ending a quote
+            # is left at full size. Bounded to six steps.
+            if (len(lines) > 1 and len(lines[-1]) == 1
+                    and lines[-1][0][2] < (W - 2 * MARGIN) / 4.0):
+                for cand in range(size - 3, max(34, size - 18) - 1, -3):
+                    _, _, fewer = layout(quote, phrase, cand)
+                    lh2 = int(cand * LINE_HEIGHT / BODY_SIZE)
+                    if (len(fewer) < len(lines)
+                            and MARGIN + len(fewer) * lh2 <= BOTTOM_LIMIT):
+                        size = cand
+                        font_r, font_b, lines = layout(quote, phrase, cand)
+                        lh = lh2
+                        break
             break
         size -= 3
     else:
