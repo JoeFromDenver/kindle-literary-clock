@@ -168,9 +168,12 @@ PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]
 # draws into the frame; 0 means the frame carries no buttons on this panel and
 # the whole page is the return-to-clock target.
 case "$PANEL_W" in
-758)  BTN_SIZE=140; BTN_Y=874; BTN_LX=127; BTN_RX=490 ;;
-1072) BTN_SIZE=140; BTN_Y=1090; BTN_LX=208; BTN_RX=723 ;;
-*)    BTN_SIZE=0;   BTN_Y=0;   BTN_LX=0;   BTN_RX=0 ;;
+758)  BTN_SIZE=140; BTN_Y=874; BTN_LX=127; BTN_RX=490
+      LV_COL=21; LV_ROW=39; LV_X=330; LV_Y=926 ;;
+1072) BTN_SIZE=140; BTN_Y=1090; BTN_LX=208; BTN_RX=723
+      LV_COL=31; LV_ROW=48; LV_X=486; LV_Y=1142 ;;
+*)    BTN_SIZE=0;   BTN_Y=0;   BTN_LX=0;   BTN_RX=0
+      LV_COL=0;    LV_ROW=0;   LV_X=0;   LV_Y=0 ;;
 esac
 
 # One reader only. A second copy would steal events from the first.
@@ -246,7 +249,15 @@ step_light() {
 	# Keep FL_INTENSITY in step, so the clock's top-strip toggle comes back to
 	# the level the reader chose rather than the config default.
 	FL_INTENSITY=$new
-	sh "$STATUS"
+	# Repaint only the level, not the whole page. A full status.sh run takes
+	# several seconds and blocks the reader inside the tap, so a second tap
+	# arriving during the redraw was swallowed; two eips calls return at once.
+	if [ "$LV_ROW" -gt 0 ]; then
+		eips -d l=ff,w=110,h=32 -x "$LV_X" -y "$LV_Y"
+		eips "$LV_COL" "$LV_ROW" "$new/24"
+	else
+		sh "$STATUS"
+	fi
 	return 0
 }
 
