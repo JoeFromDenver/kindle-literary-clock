@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle literary clock installer.
+# Literary Clock installer.
 #
 # Run this ON the Kindle, over SSH, from the folder you copied to the drive:
 #

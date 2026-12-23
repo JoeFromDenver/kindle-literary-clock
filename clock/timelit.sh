@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle literary clock: draw the page for the current minute.
+# Literary Clock: draw the page for the current minute.
 #
 # Called once a minute by clock.sh, and on demand by touch.sh:
 #

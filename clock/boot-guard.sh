@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle literary clock: boot guard.
+# Literary Clock: boot guard.
 #
 # The upstart job runs this instead of clock.sh directly. Everything the clock
 # needs lives on /mnt/us, the FAT user partition: the scripts, the pages, the

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle literary clock uninstaller.
+# Literary Clock uninstaller.
 #
 # Run this ON the Kindle, over SSH:
 #

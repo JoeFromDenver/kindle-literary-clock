@@ -1,4 +1,4 @@
-# Kindle Literary Clock
+# Literary Clock
 
 Put an old Kindle to use as a clock on your desk or a shelf. It tells the time
 with a line from a book.
@@ -142,6 +142,13 @@ status page as a legend, so nothing has to be remembered.
 The reader is `clock/touch.sh`. It handles every model we have tested, and
 [docs/touch.md](docs/touch.md) explains what differs between them and how to add
 a new one.
+
+## Making it yours
+
+The splash ships generic: `LITERARY CLOCK`, one line, no names. Everything on it
+is an argument, so a gift can carry a quote, a name or two and a footer without
+any of that going into the repository. [docs/splash.md](docs/splash.md) has the
+two commands, the knobs and where the image has to land on the device.
 
 ## Turning it off
 

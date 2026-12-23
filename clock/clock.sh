@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle literary clock: boot entry point.
+# Literary Clock: boot entry point.
 #
 # The upstart job /etc/init/kindle_clock.conf runs this at boot, and restarts
 # it if it dies. The PID file below keeps a second copy from fighting the first

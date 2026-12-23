@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle clock: status page.
+# Literary Clock: status page.
 #
 # The frame is a rendered PNG, because the device has no font renderer beyond
 # `eips` and its 16x24 bitmap would look nothing like the clock and the splash.

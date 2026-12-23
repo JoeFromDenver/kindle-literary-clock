@@ -119,10 +119,15 @@ def draw_clock(d, cx, cy, R, w):
         d.line([(cx + r0 * math.sin(a), cy - r0 * math.cos(a)),
                 (cx + R * 0.94 * math.sin(a), cy - R * 0.94 * math.cos(a))],
                fill=INK, width=max(2, w - 1))
-    for minutes, length in ((50, 0.55), (10, 0.78)):
+    # Twenty past four, the joke the owner asked for: the hour hand a third of
+    # the way from 4 towards 5, the minute hand on the 4. The two are only ten
+    # degrees apart, so the hour hand is short and thick and the minute hand long
+    # and thin; drawn the same weight they merge into one blade that reads as a
+    # drawing error rather than a clock at 4:20.
+    for minutes, length, extra in ((260, 0.42, 5), (20, 0.88, 0)):
         a = math.radians(minutes * 6)
         d.line([(cx, cy), (cx + R * length * math.sin(a), cy - R * length * math.cos(a))],
-               fill=INK, width=w + 1)
+               fill=INK, width=w + extra)
 
 
 def geometry(W, cell_w, cell_h, y):

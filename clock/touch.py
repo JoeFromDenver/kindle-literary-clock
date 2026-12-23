@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# Kindle literary clock: touch zones.
+# Literary Clock: touch zones.
 #
 #   top strip      toggle the frontlight
 #   left third     previous quote for this minute

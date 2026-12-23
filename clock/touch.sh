@@ -1,5 +1,5 @@
 #!/bin/sh
-# Kindle clock: touch reader.
+# Literary Clock: touch reader.
 #
 # One reader for every Kindle we have tested. Everything that differs between
 # models is in the table below and in the two detection blocks that follow it;
