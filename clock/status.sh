@@ -6,12 +6,17 @@
 # This script draws the frame, fills the two gauges, and writes the four live
 # values on the grid positions the frame was built around:
 #
-#     row  2   ornament            row 16   rule
-#     row  5   STATUS              row 19   Wi-Fi
-#     row  7   rule                row 22   Uptime
-#     row  9   SIGNAL / BATTERY    row 24   rule
-#     rows 10-12  gauge band       row 26   CONTROLS
-#     row 13   values              rows 28, 30, 32  hints
+#     row  2   ornament            row 17   Wi-Fi
+#     row  5   STATUS              row 19   IP
+#     row  7   rule                row 21   Uptime
+#     row  9   SIGNAL / BATTERY    row 23   rule
+#     rows 10-12  gauge band       row 25   CONTROLS
+#     row 13   values              rows 27, 29, 31  hints
+#     row 15   rule                row 35   BACKLIGHT, buttons on row 37
+#
+# The frontlight level is written between the two buttons on the frame, on row
+# 39 before the offset; the buttons themselves are drawn by the frame and
+# hit-tested by touch.sh, which carries the same rectangle from make_status.py.
 #
 # `eips` puts the top of a glyph at row*cell_h and the baseline at row*cell_h+10,
 # which is where the frame's serif labels sit, so the two line up. The block is
@@ -50,21 +55,21 @@ PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]
 # prints them as shell assignments. They are derived from the cell, so a new
 # panel needs a row here and nothing else.
 case "$PANEL_W" in
-758) CELL_W=16; CELL_H=24; OFF=5
-     BAR_W=20; BAR_PITCH=30; BAR_H0=12; BAR_STEP=9; BAR_BOT=418; BAR_X0=176
-     BAT_X=457; BAT_Y=377; BAT_IN_X=460; BAT_IN_Y=380; BAT_IN_W=94; BAT_IN_H=35
-     CX1=246; CX2=511 ;;
+758) CELL_W=16; CELL_H=24; OFF=0
+     BAR_W=20; BAR_PITCH=30; BAR_H0=12; BAR_STEP=9; BAR_BOT=298; BAR_X0=176
+     BAT_X=457; BAT_Y=257; BAT_IN_X=460; BAT_IN_Y=260; BAT_IN_W=94; BAT_IN_H=35
+     CX1=246; CX2=511; BTN_SIZE=140 ;;
 # Paperwhite 4 (5.17.1), 1072x1448. The cell is the same 16x24 as the 758x1024
 # panel, measured with three H glyphs on a clean screen; the geometry comes from
 # make_status.py --cell 16x24.
-1072) CELL_W=16; CELL_H=24; OFF=14
-     BAR_W=20; BAR_PITCH=30; BAR_H0=12; BAR_STEP=9; BAR_BOT=634; BAR_X0=278
-     BAT_X=669; BAT_Y=593; BAT_IN_X=672; BAT_IN_Y=596; BAT_IN_W=94; BAT_IN_H=35
-     CX1=348; CX2=723 ;;
-*)   CELL_W=12; CELL_H=20; OFF=3
-     BAR_W=15; BAR_PITCH=22; BAR_H0=10; BAR_STEP=7; BAR_BOT=310; BAR_X0=144
-     BAT_X=365; BAT_Y=275; BAT_IN_X=367; BAT_IN_Y=279; BAT_IN_W=71; BAT_IN_H=31
-     CX1=195; CX2=405 ;;
+1072) CELL_W=16; CELL_H=24; OFF=9
+     BAR_W=20; BAR_PITCH=30; BAR_H0=12; BAR_STEP=9; BAR_BOT=514; BAR_X0=278
+     BAT_X=669; BAT_Y=473; BAT_IN_X=672; BAT_IN_Y=476; BAT_IN_W=94; BAT_IN_H=35
+     CX1=348; CX2=723; BTN_SIZE=140 ;;
+*)   CELL_W=12; CELL_H=20; OFF=4
+     BAR_W=15; BAR_PITCH=22; BAR_H0=10; BAR_STEP=7; BAR_BOT=330; BAR_X0=144
+     BAT_X=365; BAT_Y=295; BAT_IN_X=367; BAT_IN_Y=297; BAT_IN_W=71; BAT_IN_H=31
+     CX1=195; CX2=405; BTN_SIZE=0 ;;
 esac
 
 # The ledger column: right edge at 85% of the panel, and a value may not start
@@ -80,6 +85,11 @@ if [ -z "$ssid" ]; then
 	ssid=$(iwconfig wlan0 2>/dev/null | sed -n 's/.*ESSID:"\([^"]*\)".*/\1/p')
 fi
 [ -z "$ssid" ] && ssid="not connected"
+
+# The address the clock answers on, so it can be found on the network without
+# a shell. Read from the interface, not from the controller.
+ip=$(ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | head -1)
+[ -z "$ip" ] && ip="--"
 
 sig=$(wpa_cli -i wlan0 scan_results 2>/dev/null | awk -v b="$bssid" '$1 == b { print $3; exit }')
 # wpa_cli can hand back something that is not a number; test before comparing,
@@ -193,5 +203,16 @@ cell "$batpct"
 
 putc 13 "$CX1" "$sig"
 putc 13 "$CX2" "$bat"
-put 19 "$ssid"
-put 22 "${days}d ${hours}h"
+put 17 "$ssid"
+put 19 "$ip"
+put 21 "${days}d ${hours}h"
+
+# The frontlight level, between the two buttons the frame drew. Only on a panel
+# whose frame carries them (BTN_SIZE is 0 on the 600x800 page).
+if [ "$BTN_SIZE" -gt 0 ]; then
+	fl=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null)
+	case "$fl" in
+	''|*[!0-9]*) fl="" ;;
+	esac
+	[ -n "$fl" ] && putc 39 "$(( PANEL_W / 2 ))" "$fl/24"
+fi

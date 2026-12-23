@@ -21,7 +21,8 @@
 #     tap the left or right third  previous or next quote for this minute
 #
 #   on the status page
-#     tap anywhere                 back to the clock
+#     tap the minus / plus button  frontlight down / up, redrawn in place
+#     tap anywhere else            back to the clock
 #     hold 2 s anywhere            power the device off
 #     hold 6 s anywhere            hand the screen to the Kindle framework
 #
@@ -162,6 +163,16 @@ PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]
 [ -z "$PANEL_W" ] && PANEL_W=600
 [ -z "$PANEL_H" ] && PANEL_H=800
 
+# The frontlight buttons on the status page, as panel-pixel rectangles. These
+# are the same numbers make_status.py prints as BTN_SIZE/BTN_Y/BTN_LX/BTN_RX and
+# draws into the frame; 0 means the frame carries no buttons on this panel and
+# the whole page is the return-to-clock target.
+case "$PANEL_W" in
+758)  BTN_SIZE=140; BTN_Y=874; BTN_LX=127; BTN_RX=490 ;;
+1072) BTN_SIZE=140; BTN_Y=1090; BTN_LX=208; BTN_RX=723 ;;
+*)    BTN_SIZE=0;   BTN_Y=0;   BTN_LX=0;   BTN_RX=0 ;;
+esac
+
 # One reader only. A second copy would steal events from the first.
 #
 # `set -C` makes the create atomic: the redirect fails when the file already
@@ -210,6 +221,33 @@ to_px() {
 	else
 		echo "$v"
 	fi
+}
+
+# Step the frontlight by one notch and redraw the page so the new level shows.
+# Returns 0 when the tap was inside a button, 1 when it was not.
+step_light() {
+	px=$1
+	py=$2
+	[ "$BTN_SIZE" -gt 0 ] || return 1
+	[ "$py" -ge "$BTN_Y" ] && [ "$py" -le $((BTN_Y + BTN_SIZE)) ] || return 1
+	if [ "$px" -ge "$BTN_LX" ] && [ "$px" -le $((BTN_LX + BTN_SIZE)) ]; then
+		step=-2
+	elif [ "$px" -ge "$BTN_RX" ] && [ "$px" -le $((BTN_RX + BTN_SIZE)) ]; then
+		step=2
+	else
+		return 1
+	fi
+	cur=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null)
+	case "$cur" in ''|*[!0-9]*) return 0 ;; esac
+	new=$((cur + step))
+	[ "$new" -lt 0 ] && new=0
+	[ "$new" -gt 24 ] && new=24
+	lipc-set-prop com.lab126.powerd flIntensity "$new" >/dev/null 2>&1
+	# Keep FL_INTENSITY in step, so the clock's top-strip toggle comes back to
+	# the level the reader chose rather than the config default.
+	FL_INTENSITY=$new
+	sh "$STATUS"
+	return 0
 }
 
 toggle_light() {
@@ -366,7 +404,14 @@ while :; do
 		fi
 
 		if [ "$(cat "$STATE" 2>/dev/null)" = status ]; then
-			# A tap anywhere returns to the clock. The page appearing is the
+			# The frontlight buttons get first refusal: a tap inside one steps
+			# the light and redraws the page, so the new level is the feedback.
+			px=$(to_px "$x" "$PANEL_W")
+			py=$(to_px "$y" "$PANEL_H")
+			if step_light "$px" "$py"; then
+				continue
+			fi
+			# Anywhere else returns to the clock. The page appearing is the
 			# feedback, so there is no flash to wait for.
 			rm -f "$PAUSE"
 			# A notice owns the screen; the clock redraws it on the next tick.

@@ -10,7 +10,8 @@ to a table and two small functions.
 | Gesture | Result |
 |---|---|
 | Hold 3 s anywhere on the clock | Status page opens **while the finger is still down** |
-| Tap anywhere on the status page | Back to the clock |
+| Tap the minus or plus button on the status page | Frontlight down or up, redrawn in place |
+| Tap anywhere else on the status page | Back to the clock |
 | Hold 2 s on the status page, then let go | Power the device off |
 | Hold 6 s anywhere | Hand the screen to the Kindle framework |
 | Tap the top strip | Frontlight on or off (Paperwhite only) |

@@ -122,7 +122,8 @@ If your Kindle has a touchscreen, there are a few controls.
 | Gesture | What it does |
 |---|---|
 | Hold 3 s anywhere | Status page: Wi-Fi, signal, address, battery, uptime |
-| Tap anywhere on the status page | Back to the clock |
+| Tap the minus or plus button on the status page | Frontlight down or up, redrawn in place |
+| Tap anywhere else on the status page | Back to the clock |
 | Hold 2 s on the status page, then let go | Power the device off |
 | Hold 6 s anywhere | Hand the screen to the Kindle menu |
 | Tap the top strip | Frontlight on or off (Paperwhite only) |
