@@ -124,8 +124,13 @@ def draw_clock(d, cx, cy, R, w):
     # degrees apart, so the hour hand is short and thick and the minute hand long
     # and thin; drawn the same weight they merge into one blade that reads as a
     # drawing error rather than a clock at 4:20.
-    for minutes, length, extra in ((260, 0.42, 5), (20, 0.88, 0)):
-        a = math.radians(minutes * 6)
+    # Angles in degrees clockwise from twelve, not minutes on a dial: the old
+    # `minutes * 6` sent 260 through 1560 degrees, which wraps to 120, so the
+    # hour hand sat exactly on the minute hand and the face read as four o'clock
+    # with one blade. Minute hand on the 4 (120), hour hand a third of the way
+    # from 4 to 5 (130).
+    for deg, length, extra in ((130, 0.42, 5), (120, 0.88, 0)):
+        a = math.radians(deg)
         d.line([(cx, cy), (cx + R * length * math.sin(a), cy - R * length * math.cos(a))],
                fill=INK, width=w + extra)
 
