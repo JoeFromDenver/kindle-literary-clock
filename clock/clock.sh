@@ -94,9 +94,12 @@ eips -c
 [ -f "$SPLASH" ] && eips -f -g "$SPLASH"
 [ -f /mnt/us/timelit/starting.png ] && eips -g /mnt/us/timelit/starting.png
 
-# A notice left by the previous run is stale: the panel was just cleared, so
-# drop the flag and let the first tick decide and redraw it.
-rm -f /mnt/us/timelit/notice
+# A notice or a pause left by the previous run is stale: the panel was just
+# cleared, so drop both and let the first tick decide and redraw. Without the
+# pause clear, a status page that was open when the device was switched off
+# leaves the clock skipping every draw and sitting on the starting splash until
+# something else repaints it, which is exactly what happened on the panel.
+rm -f /mnt/us/timelit/notice /mnt/us/timelit/paused
 
 # Touch zones. The framework is stopped, so the touchscreen is free. The PID
 # file in the reader keeps a restart from starting a second one. touch.sh

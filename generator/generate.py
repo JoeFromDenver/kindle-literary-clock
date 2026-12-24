@@ -164,6 +164,38 @@ def wrap(tokens, font_r, font_b, max_width):
         f = font_b if bold else font_r
         w = f.getlength(word)
         sp = space_b if bold else space_r
+        # A single token wider than the column is broken at character level.
+        # Left whole it runs past the margin and the panel clips it mid-word:
+        # "sixty-six--forty-eight" came out as "sixty-six--forty-eigh".
+        if w > max_width:
+            if cur:
+                lines.append(cur)
+                cur, cur_w = [], 0.0
+            # Prefer a break at a hyphen or a dash inside the token, so a
+            # compound splits at its joint rather than mid-syllable.
+            parts = [x for x in re.split(r"(?<=[-\u2013\u2014])", word) if x]
+            if len(parts) > 1:
+                piece = ""
+                for part in parts:
+                    if piece and f.getlength(piece + part) > max_width:
+                        lines.append([(piece, bold, f.getlength(piece))])
+                        piece = part
+                    else:
+                        piece += part
+                if piece:
+                    cur, cur_w = [(piece, bold, f.getlength(piece))], f.getlength(piece)
+                continue
+            # No joint to break on: character level, and every character kept.
+            piece = ""
+            for ch in word:
+                if piece and f.getlength(piece + ch) > max_width:
+                    lines.append([(piece, bold, f.getlength(piece))])
+                    piece = ch
+                else:
+                    piece += ch
+            if piece:
+                cur, cur_w = [(piece, bold, f.getlength(piece))], f.getlength(piece)
+            continue
         add = w if not cur else sp + w
         if cur and cur_w + add > max_width:
             lines.append(cur)
