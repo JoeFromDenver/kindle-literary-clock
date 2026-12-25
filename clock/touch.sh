@@ -170,8 +170,8 @@ PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]
 case "$PANEL_W" in
 758)  BTN_SIZE=140; BTN_Y=874; BTN_LX=127; BTN_RX=490
       LV_COL=21; LV_ROW=39; LV_X=330; LV_Y=926 ;;
-1072) BTN_SIZE=140; BTN_Y=1090; BTN_LX=208; BTN_RX=723
-      LV_COL=31; LV_ROW=48; LV_X=486; LV_Y=1142 ;;
+1072) BTN_SIZE=104; BTN_Y=1252; BTN_LX=76;  BTN_RX=200
+      LV_COL=21; LV_ROW=52; LV_X=316; LV_Y=1240 ;;
 *)    BTN_SIZE=0;   BTN_Y=0;   BTN_LX=0;   BTN_RX=0
       LV_COL=0;    LV_ROW=0;   LV_X=0;   LV_Y=0 ;;
 esac

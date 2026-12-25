@@ -40,7 +40,7 @@
 
 CONF=/mnt/us/timelit/clock.conf
 [ -f "$CONF" ] && . "$CONF"
-: "${STATUS_FRAME:=/mnt/us/timelit/status.png}"
+: "${STATUS_FRAME:=/mnt/us/timelit/status-frame.png}"
 
 PANEL_W=$(eips -i 2>/dev/null | grep 'xres:' | sed 's/.*xres:[^0-9]*\([0-9][0-9]*\).*/\1/')
 PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]*\).*/\1/')
@@ -127,92 +127,62 @@ up=$(cut -d. -f1 /proc/uptime 2>/dev/null)
 [ -z "$up" ] && up=0
 days=$((up / 86400))
 hours=$(((up % 86400) / 3600))
-
-# The frame, with a full refresh so the previous page does not ghost through.
+# --- drawing ---------------------------------------------------------------
+# The frame is the new status page: Gelasio labels, hairlines between rows, one
+# heavier rule to close the block, the three gestures right-aligned, and the
+# frontlight buttons at the left margin. Everything the device cannot render is
+# in the frame; the five values and the level are the only live ink.
+#
+# The frame was built on the 16x24 cell grid, so a value's baseline sits at
+# 10 + 24k and the rows are 8, 12, 16, 20 and 24. The value column is
+# right-aligned to 992 px, which is the frame's 76 px margin.
 if [ -f "$STATUS_FRAME" ]; then
 	eips -f -g "$STATUS_FRAME"
 else
 	eips -c
 fi
 
-# A value wider than the column is trimmed with a trailing ".." so it cannot run
-# into its label; the column is right-aligned, so the trim happens at the left.
+RIGHT=$(( (PANEL_W - 76) / CELL_W ))     # 992 px on the 1072 panel
+MAXLEN=$(( RIGHT - 26 ))                 # never run back into the label column
+
+# fit <value>: trim a value too wide for the column, at the left, with two dots.
 fit() {
 	v=$1
 	[ ${#v} -le "$MAXLEN" ] && { echo "$v"; return; }
 	echo "$(echo "$v" | cut -c1-$((MAXLEN - 2))).."
 }
 
-# put <row> <value>: right-aligned to the 85% column. A leading space keeps eips
-# from reading "-48 dBm" as an option, and it is counted in the length, so the
-# ink still ends on the same edge.
+# put <row> <value>: right-aligned to the value column. A leading space keeps
+# eips from reading "-48 dBm" as an option, and is counted so the ink still ends
+# on the same edge.
 put() {
 	v=$(fit "$2")
 	case "$v" in
 	-*) v=" $v" ;;
 	esac
-	eips $(( RIGHT - ${#v} )) $(( $1 + OFF )) "$v"
+	eips $(( RIGHT - ${#v} )) "$1" "$v"
 }
 
-# putc <row> <centre px> <value>: centred on a gauge centre. The leading space
-# is counted in the length, so the ink stays centred.
+# putc <row> <centre px> <value>: centred on a pixel column, for the level.
 putc() {
 	v=$(fit "$3")
 	case "$v" in
 	-*) v=" $v" ;;
 	esac
-	eips $(( ($2 - ${#v} * CELL_W / 2) / CELL_W )) $(( $1 + OFF )) "$v"
+	eips $(( ($2 - ${#v} * CELL_W / 2) / CELL_W )) "$1" "$v"
 }
 
-# bars <dbm>: fill the signal meter from the left, one bar per band. No reading
-# leaves the meter empty rather than guessing.
-bars() {
-	n=0
-	case "$1" in
-	''|*[!0-9-]*) n=0 ;;
-	*)
-		if [ "$1" -ge -55 ]; then n=5
-		elif [ "$1" -ge -65 ]; then n=4
-		elif [ "$1" -ge -75 ]; then n=3
-		elif [ "$1" -ge -85 ]; then n=2
-		else n=1
-		fi ;;
-	esac
-	i=0
-	while [ $i -lt $n ]; do
-		h=$(( BAR_H0 + i * BAR_STEP ))
-		eips -d l=00,w=$BAR_W,h=$h -x $(( BAR_X0 + i * BAR_PITCH )) -y $(( BAR_BOT - h ))
-		i=$((i + 1))
-	done
-}
+put 8  "$sig"
+put 12 "$bat"
+put 16 "$ssid"
+put 20 "$ip"
+put 24 "${days}d ${hours}h"
 
-# cell <pct>: fill the battery from the left. The outline is the scale, so an
-# unknown level leaves it empty.
-cell() {
-	case "$1" in
-	''|*[!0-9]*) return ;;
-	esac
-	p=$1
-	[ "$p" -gt 100 ] && p=100
-	w=$(( BAT_IN_W * p / 100 ))
-	[ "$w" -gt 0 ] && eips -d l=00,w=$w,h=$BAT_IN_H -x $BAT_IN_X -y $BAT_IN_Y
-}
-
-bars "$dbm"
-cell "$batpct"
-
-putc 13 "$CX1" "$sig"
-putc 13 "$CX2" "$bat"
-put 17 "$ssid"
-put 19 "$ip"
-put 21 "${days}d ${hours}h"
-
-# The frontlight level, between the two buttons the frame drew. Only on a panel
-# whose frame carries them (BTN_SIZE is 0 on the 600x800 page).
-if [ "$BTN_SIZE" -gt 0 ]; then
+# The frontlight level sits to the right of the two buttons the frame draws.
+if [ "$PANEL_W" = "1072" ]; then
 	fl=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null)
 	case "$fl" in
 	''|*[!0-9]*) fl="" ;;
 	esac
-	[ -n "$fl" ] && putc 39 "$(( PANEL_W / 2 ))" "$fl/24"
+	[ -n "$fl" ] && putc 52 380 "$fl/24"
 fi

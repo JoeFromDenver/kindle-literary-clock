@@ -204,6 +204,13 @@ time_is_stale() {
 # drawn at 0,0 over the splash, so it replaces the splash's own title and rule
 # rather than sitting under them.
 draw_notice() {
+	# One composed page per notice if it is there: the splash with the notice set
+	# in the space the footer leaves. Drawing the splash and then a 253 px band put
+	# the band's headline across the splash's title.
+	if [ -f "/mnt/us/timelit/notice-$1.png" ]; then
+		eips -f -g "/mnt/us/timelit/notice-$1.png"
+		return
+	fi
 	[ -f "$SPLASH" ] && eips -f -g "$SPLASH"
 	[ -f "/mnt/us/timelit/$1.png" ] && eips -g "/mnt/us/timelit/$1.png"
 }
