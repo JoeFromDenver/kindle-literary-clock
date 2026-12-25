@@ -91,8 +91,15 @@ eips -c
 # Show the splash while the first page renders, so a return from Kindle mode is
 # not a blank screen, and say that the clock is starting: the boot splash before
 # this one sits on the panel for about a minute with nothing to say.
-[ -f "$SPLASH" ] && eips -f -g "$SPLASH"
-[ -f /mnt/us/timelit/starting.png ] && eips -g /mnt/us/timelit/starting.png
+# One composed starting page if it is there: the splash with the STARTING line in
+# the space the footer leaves. Drawing the splash and then a 253 px band on top
+# put the band's headline over the splash's title, which read as a broken render.
+if [ -f /mnt/us/timelit/starting-page.png ]; then
+	eips -f -g /mnt/us/timelit/starting-page.png
+else
+	[ -f "$SPLASH" ] && eips -f -g "$SPLASH"
+	[ -f /mnt/us/timelit/starting.png ] && eips -g /mnt/us/timelit/starting.png
+fi
 
 # A notice or a pause left by the previous run is stale: the panel was just
 # cleared, so drop both and let the first tick decide and redraw. Without the
