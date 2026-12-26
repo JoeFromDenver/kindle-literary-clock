@@ -172,6 +172,15 @@ putc() {
 	eips $(( ($2 - ${#v} * CELL_W / 2) / CELL_W )) "$1" "$v"
 }
 
+# The two frontlight glyphs, drawn as rectangles rather than bitmap text: the
+# eips hyphen sat low and thin while the plus was a proper cross, so the pair did
+# not match. Buttons are 104 px at x 76 and 200, centred on y 1304.
+glyphs() {
+	eips -d l=00,w=44,h=4 -x 106 -y 1302
+	eips -d l=00,w=44,h=4 -x 230 -y 1302
+	eips -d l=00,w=4,h=44 -x 250 -y 1282
+}
+
 put 8  "$sig"
 put 12 "$bat"
 put 16 "$ssid"
@@ -184,5 +193,5 @@ if [ "$PANEL_W" = "1072" ]; then
 	case "$fl" in
 	''|*[!0-9]*) fl="" ;;
 	esac
-	[ -n "$fl" ] && putc 52 380 "$fl/24"
+	[ -n "$fl" ] && putc 54 256 "$fl/24"
 fi

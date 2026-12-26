@@ -55,6 +55,10 @@ eips 3 $((BOTTOM / 20 + 7)) "Tap Lit Clock in the library to come back."
 sleep 3
 echo "x: $(/sbin/initctl status x 2>&1)"
 
+# The clock leaves this file to keep the framework from starting on boot.
+# Remove it or the framework pre-start stops itself and the Kindle UI never
+# appears.
+rm -f /mnt/us/DONT_START_FRAMEWORK
 /sbin/start framework
 sleep 3
 echo "framework: $(/sbin/initctl status framework 2>&1)"

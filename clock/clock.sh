@@ -52,6 +52,12 @@ fi
 echo $$ > "$PIDFILE"
 trap 'rm -f "$LOCKFILE" "$PIDFILE"' EXIT
 
+# The framework is not needed once the clock owns the panel. The stock
+# framework pre-start honours this file, so it never starts on boot and there is
+# no slow framework start and stop to sit through. settings.sh removes it
+# before it hands the screen back to the Kindle UI; the clock recreates it.
+touch /mnt/us/DONT_START_FRAMEWORK
+
 # Give the userland a moment. On a cold boot the USB partition is not mounted
 # yet when eventHandler fires.
 if [ "$START_DELAY" -gt 0 ] 2>/dev/null; then
@@ -70,7 +76,9 @@ done
 #
 # The Lit Clock scriptlet stops the framework itself and leaves a flag, so a
 # return from Kindle mode does not sit through the full wait.
-if [ -f /mnt/us/timelit/framework-stopped ]; then
+if [ -f /mnt/us/DONT_START_FRAMEWORK ]; then
+	:
+elif [ -f /mnt/us/timelit/framework-stopped ]; then
 	rm -f /mnt/us/timelit/framework-stopped
 else
 	i=0
@@ -85,7 +93,10 @@ fi
 sleep 2
 
 # Keep the panel awake, and clear whatever the boot left on it.
-lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
+# Let powerd show the sleep screen. The loop stops drawing while the panel is
+# not active and resumes within five seconds of a wake, so the custom splash
+# stays up for the whole sleep instead of being painted over by the next page.
+lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1
 eips -c
 
 # Show the splash while the first page renders, so a return from Kindle mode is
@@ -216,6 +227,11 @@ draw_notice() {
 }
 
 while :; do
+	state=$(lipc-get-prop com.lab126.powerd state 2>/dev/null)
+	if [ "$state" != "active" ]; then
+		sleep 5
+		continue
+	fi
 	WANT=$(light_wanted)
 	if [ "$WANT" != "$LAST" ]; then
 		lipc-set-prop com.lab126.powerd flIntensity "$WANT" >/dev/null 2>&1
@@ -276,5 +292,10 @@ while :; do
 	# sleep drifts: the work takes a second or two, so the tick walks forward
 	# through the minute and eventually draws the same minute twice.
 	now=$(date +%s)
-	sleep $((60 - now % 60))
+	state=$(lipc-get-prop com.lab126.powerd state 2>/dev/null)
+	if [ "$state" = "active" ]; then
+		sleep $((60 - now % 60))
+	else
+		sleep 5
+	fi
 done
