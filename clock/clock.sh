@@ -108,6 +108,36 @@ start_touch() {
 	fi
 }
 
+# Put the splash up the instant the panel wakes.
+#
+# The main loop polls the power state, so on its own it takes a few seconds to
+# notice a cover open, and the panel keeps the page from before the sleep for
+# that whole time, which reads as a clock that has stopped. lipc-wait-event
+# blocks on the event itself, so the splash lands straight away and the page
+# follows from the loop.
+start_wake_watch() {
+	LWE=""
+	for c in /usr/bin/lipc-wait-event /usr/local/bin/lipc-wait-event /sbin/lipc-wait-event; do
+		[ -x "$c" ] && { LWE=$c; break; }
+	done
+	[ -n "$LWE" ] || { echo "$(date +%s) no lipc-wait-event; wake splash is polled only" >> /mnt/us/timelit/clock.log; return 0; }
+	echo "$(date +%s) watching for wakeup with $LWE" >> /mnt/us/timelit/clock.log
+	/usr/bin/setsid /bin/sh -c "
+		while :; do
+			ev=\$($LWE com.lab126.powerd wakeup 2>/dev/null | head -1)
+			case \"\$ev\" in
+			*wakeup*)
+				if [ -f /mnt/us/timelit/starting-page.png ]; then
+					eips -f -g /mnt/us/timelit/starting-page.png
+				elif [ -f /mnt/us/timelit/splash.png ]; then
+					eips -f -g /mnt/us/timelit/splash.png
+				fi
+				;;
+			'') sleep 10 ;;
+			esac
+		done" < /dev/null > /dev/null 2>&1 &
+}
+
 if [ -f /mnt/us/timelit/framework-stopped ]; then
 	rm -f /mnt/us/timelit/framework-stopped
 else
@@ -145,6 +175,7 @@ rm -f /mnt/us/timelit/notice /mnt/us/timelit/paused
 # handles every model we have tested and is the default; touch.py is the older
 # Python reader, kept as a fallback for a device where the shell one misbehaves.
 start_touch
+start_wake_watch
 
 # Minutes since midnight, in the configured zone. Leading zeros are stripped
 # before the arithmetic: "08" is not a number in every shell.
@@ -266,7 +297,9 @@ while :; do
 			ASLEEP=1
 			echo "$(date +%s) asleep ($state)" >> /mnt/us/timelit/clock.log
 		fi
-		sleep 5
+		# Three seconds: the wake watcher puts the splash up on the event
+		# itself, so this only decides when the page follows it.
+		sleep 3
 		continue
 		;;
 	esac
