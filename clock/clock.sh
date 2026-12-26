@@ -135,10 +135,10 @@ start_wake_watch() {
 			ev=\$($LWE com.lab126.powerd wakeup 2>/dev/null | head -1)
 			case \"\$ev\" in
 			*wakeup*)
-				if [ -f /mnt/us/timelit/starting-page.png ]; then
-					eips -f -g /mnt/us/timelit/starting-page.png
-				elif [ -f /mnt/us/timelit/splash.png ]; then
+				if [ -f /mnt/us/timelit/splash.png ]; then
 					eips -f -g /mnt/us/timelit/splash.png
+				elif [ -f /mnt/us/timelit/starting-page.png ]; then
+					eips -f -g /mnt/us/timelit/starting-page.png
 				fi
 				;;
 			'') sleep 10 ;;
@@ -280,23 +280,26 @@ draw_notice() {
 
 ASLEEP=0
 while :; do
-	# Let powerd sleep the device. Closing the cover suspends the panel, and
-	# while it is suspended the clock must not paint over it. Nothing is drawn
-	# on the way down: eips on a suspending panel is how you hang the device.
-	# On the way back up the splash goes up for a beat, then the clock.
+	# Let powerd sleep the device. Closing the cover puts the panel into
+	# screenSaver: the clock puts the splash up there and then stops drawing, so
+	# the panel does not sit on a minute that is already stale. On the way back
+	# up the splash is already on the panel, it stays for a few seconds, and then
+	# the clock draws the current minute.
 	state=$(lipc-get-prop com.lab126.powerd state 2>/dev/null)
 	case "$state" in
 	''|active)
 		if [ "$ASLEEP" = 1 ]; then
 			ASLEEP=0
 			echo "$(date +%s) woke; splash, then the clock" >> /mnt/us/timelit/clock.log
-			if [ -f /mnt/us/timelit/starting-page.png ]; then
-				eips -f -g /mnt/us/timelit/starting-page.png
-			elif [ -f "$SPLASH" ]; then
+			if [ -f "$SPLASH" ]; then
 				eips -f -g "$SPLASH"
+			elif [ -f /mnt/us/timelit/starting-page.png ]; then
+				eips -f -g /mnt/us/timelit/starting-page.png
 			fi
 			start_touch
-			sleep 1
+			# A few seconds of splash before the clock comes back, so the wake
+			# reads as the clock starting rather than a page that changed.
+			sleep 3
 			LAST=""
 		fi
 		;;
@@ -304,10 +307,24 @@ while :; do
 		if [ "$ASLEEP" = 0 ]; then
 			ASLEEP=1
 			echo "$(date +%s) asleep ($state)" >> /mnt/us/timelit/clock.log
+			# Put the splash up as the cover closes, so the panel is not left
+			# showing a minute that is already stale. Only in screenSaver, where
+			# the panel is off but the CPU is still running: eips on a suspended
+			# panel is how the device hangs, so anything else is left alone.
+			case "$state" in
+			*screenSaver*)
+				if [ -f "$SPLASH" ]; then
+					eips -f -g "$SPLASH"
+				elif [ -f /mnt/us/timelit/starting-page.png ]; then
+					eips -f -g /mnt/us/timelit/starting-page.png
+				fi
+				;;
+			esac
 		fi
-		# Three seconds: the wake watcher puts the splash up on the event
-		# itself, so this only decides when the page follows it.
-		sleep 3
+		# One second, so a cover close is caught at once. This only runs while
+		# the panel is in screenSaver; once powerd suspends the device the loop
+		# stops running altogether and costs nothing.
+		sleep 1
 		continue
 		;;
 	esac
@@ -319,14 +336,14 @@ while :; do
 	if /sbin/initctl status framework 2>/dev/null | grep -q 'start/running'; then
 		echo "$(date +%s) framework came back; taking the screen" >> /mnt/us/timelit/clock.log
 		take_screen
-		if [ -f /mnt/us/timelit/starting-page.png ]; then
-			eips -f -g /mnt/us/timelit/starting-page.png
-		elif [ -f "$SPLASH" ]; then
+		if [ -f "$SPLASH" ]; then
 			eips -f -g "$SPLASH"
+		elif [ -f /mnt/us/timelit/starting-page.png ]; then
+			eips -f -g /mnt/us/timelit/starting-page.png
 		fi
 		rm -f /mnt/us/timelit/notice /mnt/us/timelit/paused
 		start_touch
-		sleep 1
+		sleep 2
 		LAST=""
 	fi
 
