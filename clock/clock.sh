@@ -86,8 +86,11 @@ take_screen() {
 		i=$((i+1))
 	done
 	sleep 2
-	# Keep the panel awake, and clear whatever the boot left on it.
-	lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
+	# Let powerd sleep the device. Closing the cover then puts our splash on the
+	# panel and keeps it there, because the loop stops drawing while the panel
+	# is asleep. preventScreenSaver 1 kept the panel awake for ever, which is
+	# why a closed cover did nothing at all.
+	lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1
 	eips -c
 }
 
@@ -236,11 +239,42 @@ draw_notice() {
 	[ -f "/mnt/us/timelit/$1.png" ] && eips -g "/mnt/us/timelit/$1.png"
 }
 
+ASLEEP=0
 while :; do
-	# A cover open or a power-button wake brings the framework back, and it
-	# draws its own screen over the clock. Take the panel again and put the
-	# splash up for a beat before the next page, so a wake looks like a return
-	# from Kindle mode: splash, then the clock.
+	# Let powerd sleep the device. Closing the cover suspends the panel, and
+	# while it is suspended the clock must not paint over it. Nothing is drawn
+	# on the way down: eips on a suspending panel is how you hang the device.
+	# On the way back up the splash goes up for a beat, then the clock.
+	state=$(lipc-get-prop com.lab126.powerd state 2>/dev/null)
+	case "$state" in
+	''|active)
+		if [ "$ASLEEP" = 1 ]; then
+			ASLEEP=0
+			echo "$(date +%s) woke; splash, then the clock" >> /mnt/us/timelit/clock.log
+			if [ -f /mnt/us/timelit/starting-page.png ]; then
+				eips -f -g /mnt/us/timelit/starting-page.png
+			elif [ -f "$SPLASH" ]; then
+				eips -f -g "$SPLASH"
+			fi
+			start_touch
+			sleep 1
+			LAST=""
+		fi
+		;;
+	*)
+		if [ "$ASLEEP" = 0 ]; then
+			ASLEEP=1
+			echo "$(date +%s) asleep ($state)" >> /mnt/us/timelit/clock.log
+		fi
+		sleep 5
+		continue
+		;;
+	esac
+
+	# A cover open or a power-button wake can also bring the framework back,
+	# and it draws its own screen over the clock. Take the panel again and put
+	# the splash up for a beat before the next page, so a wake looks like a
+	# return from Kindle mode: splash, then the clock.
 	if /sbin/initctl status framework 2>/dev/null | grep -q 'start/running'; then
 		echo "$(date +%s) framework came back; taking the screen" >> /mnt/us/timelit/clock.log
 		take_screen
