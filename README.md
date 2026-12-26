@@ -3,15 +3,17 @@
 Put an old Kindle to use as a clock on your desk or a shelf. It tells the time
 with a line from a book.
 
-> "It was nine twenty-one. With one minute to go, there was no sign of Herbert's
-> mother."
+> "...which was where he particularly wanted it to be heard. 'At the third
+> stroke it will be one... thirty... four... precisely.'"
+>
+> So Long, and Thanks for All the Fish, Douglas Adams
 
 In addition to the Kindle you'll need a computer, a USB cable, and about an
 hour.
 
 ![The clock on a shelf](docs/photo.jpg)
 
-![A page](docs/screen.png)
+![The clock at 01:34](docs/screen.png)
 
 ## What you need
 
@@ -52,7 +54,7 @@ Kindle/
     clock/
     images/
       758x1024/
-        00/ 01/ ... 23/   <- 30,208 .png files, split by hour
+        00/ 01/ ... 23/   <- 29,776 .png files, split by hour
         splash.png  status.png  lowbatt.png  staletime.png
 ```
 
@@ -213,21 +215,21 @@ Options:
 --limit 20                   stop after 20 pages
 ```
 
-`data/litclock_annotated.csv` is the starting library: 30,188 quotes covering all
+`data/litclock_annotated.csv` is the starting library: 29,983 quotes covering all
 1440 minutes of the day, consolidated from eight community collections and
 deduplicated. `data/herbert.csv` adds 20 Frank Herbert quotes, because I'm a
 lifelong fan. `data/princess_bride.csv` adds 16 from *The Princess Bride*.
 
 The generator prefers a quote that names a time over one that names a period.
 
-The full library is 30,208 pages, or 29,976 with `--sfw` to skip the 232 rows
+The full library is 29,983 pages, or 29,776 with `--sfw` to skip the 227 rows
 flagged nsfw. For a lighter set, you can limit yourself to one page per minute:
 
 ```
 python3 generate.py --max-per-minute 1 --out ../images
 ```
 
-1440 pages is about 47 MB instead of about 1 GB for the full library.
+1440 pages is about 33 MB instead of about 690 MB for the full library.
 
 To add your own quotes, write a file in the same format and pass it with
 `--extra`:

@@ -9,3 +9,6 @@ __pycache__/
 # editors and OS
 .DS_Store
 *.swp
+
+# corpus backups from the repair scripts
+*.bak.*
