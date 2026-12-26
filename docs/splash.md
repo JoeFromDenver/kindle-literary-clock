@@ -14,6 +14,37 @@ Every minute, a line from a book.
 
 with the clock ornament, drawn at 4:20.
 
+## Why the title and ornament sit high
+
+The Kindle draws "Your Kindle is restarting." at a fixed height on its reboot
+screen, and the reboot screen is this splash: `clock/install_splash.sh` stands the
+same image in for `/usr/share/blanket/shutdown/bg_reboot.png` and the u-boot
+screens. At the old height that line ran straight through the middle of the
+ornament. A photo of the panel is how it was measured: the banner occupies 0.405
+to 0.425 of the panel height, so the ornament has to finish above 0.40. The
+generator puts its centre at `220*s` with an `85*s` radius, which ends at 0.381
+and leaves clear paper under it. The title and rule moved up with it.
+
+If you change the layout, keep that band clear, or the boot screen comes back with
+the banner across the clock face.
+
+## The starting page
+
+`images/<panel>/starting-page.png` is the splash with a STARTING block composed
+into the foot, and `install.sh` copies it to `/mnt/us/timelit/starting-page.png`.
+The clock draws it while the first page renders, so a boot says what it is doing
+instead of sitting on a bare splash.
+
+It is one image rather than the `starting.png` band drawn over the splash, because
+`eips` puts an image at the top left: a 253 px band there covers the splash's
+title and reads as a broken render. The band is still shipped and still used as
+the fallback when no starting page is installed.
+
+```
+generator/make_starting_page.py 1072 1448 \
+    images/1072x1448/splash.png images/1072x1448/starting-page.png
+```
+
 ## Making a personal one
 
 Everything on the splash is an argument:

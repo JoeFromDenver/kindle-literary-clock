@@ -98,17 +98,25 @@ def render(W, H, out, title, line, names, names2, footer, ornament):
     margin = 40 * s
     w = max(2, int(round(3 * s)))
 
-    center(title, font(FONT, 15), 96 * s, fill=120, tracking=3 * s)
-    d.line([(W * 0.25, 128 * s), (W * 0.75, 128 * s)], fill=170, width=1)
+    # The title, rule and ornament sit high on purpose. The Kindle draws "Your
+    # Kindle is restarting." at a fixed height on its reboot screen, and the
+    # reboot screen is this image, so at the old height that line ran straight
+    # through the middle of the ornament. Measured off the panel with a photo of
+    # the real thing, the banner occupies 0.405 to 0.425 of the panel height, so
+    # the ornament has to finish above 0.40: 220*s centre with an 85*s radius
+    # ends at 0.381 and leaves clear paper under it.
+    center(title, font(FONT, 15), 70 * s, fill=120, tracking=3 * s)
+    d.line([(W * 0.25, 94 * s), (W * 0.75, 94 * s)], fill=170, width=1)
 
     if ornament == "clock":
-        draw_clock(d, W / 2.0, 330 * s, 95 * s, w)
+        draw_clock(d, W / 2.0, 220 * s, 85 * s, w)
     elif ornament == "hallows":
-        draw_hallows(d, W / 2.0, 330 * s, 95 * s, w)
+        draw_hallows(d, W / 2.0, 220 * s, 85 * s, w)
 
-    # With no ornament the block sits higher, or the top half is empty.
+    # With no ornament the block sits higher, or the top half is empty. It still
+    # has to clear the banner band.
     if ornament == "none":
-        line_y, names_y, names2_y, footer_y = 340, 440, 480, 620
+        line_y, names_y, names2_y, footer_y = 260, 360, 400, 520
     else:
         line_y, names_y, names2_y, footer_y = 500, 600, 640, 710
 

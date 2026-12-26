@@ -291,6 +291,11 @@ often than odd minutes, so midnight is easy to fill and 11:47 is hard.
   draws it with `eips`.
 - `touch.sh` reads the touchscreen. A tap steps the quote, a hold opens the
   status page.
+- Closing the cover, or letting the screen time out, hands the panel back to
+  `powerd`: the clock draws the splash, stops drawing, and the device sleeps.
+  Opening the cover draws the splash again, holds it a few seconds, and then
+  draws the current minute, so a wake never shows the minute from before the
+  sleep.
 - A new minute is drawn with a full screen update, which flashes to clear
   ghosting. Stepping through the quotes for the same minute uses a partial
   update, so it does not flash.
@@ -300,9 +305,11 @@ often than odd minutes, so midnight is easy to fill and 11:47 is hard.
   so a Kindle that has been offline is corrected as soon as it is back on Wi-Fi.
 
 Displaying each quote as an image uses very little power and doesn't require
-Internet access, but the clock keeps the screen awake and redraws once a minute,
-and that is what costs. Measured on a Kindle Touch: 3.2% an hour, so about 29
-hours from full.
+Internet access. What costs is waking up to draw the next minute, and the
+frontlight. Measured on a Kindle Touch with the panel held awake: 3.2% an hour,
+so about 29 hours from full. With the cover closed between glances the device
+sleeps and draws nothing, which is much cheaper, but nobody has run that down
+over a full charge yet.
 
 **Leave it plugged in full-time.** Treat the battery as a backup for a power cut
 rather than a way to run the clock: one that dies after a day shows the wrong

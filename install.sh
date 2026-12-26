@@ -75,6 +75,14 @@ if [ -f "$SRC/images/$PANEL/splash.png" ]; then
 	cp "$SRC/images/$PANEL/splash.png" /mnt/us/timelit/splash.png
 fi
 
+# The starting page: the splash with the STARTING line composed into the foot.
+# It is shipped as one image rather than drawn as a band over the splash,
+# because the band is 253 px tall and eips puts it at the top left, where its
+# headline lands on the splash's title.
+if [ -f "$SRC/images/$PANEL/starting-page.png" ]; then
+	cp "$SRC/images/$PANEL/starting-page.png" /mnt/us/timelit/starting-page.png
+fi
+
 # The status page frame. status.sh writes the live values onto it.
 if [ -f "$SRC/images/$PANEL/status.png" ]; then
 	cp "$SRC/images/$PANEL/status.png" /mnt/us/timelit/status.png
