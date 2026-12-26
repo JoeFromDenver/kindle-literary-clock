@@ -70,6 +70,41 @@ done
 #
 # The Lit Clock scriptlet stops the framework itself and leaves a flag, so a
 # return from Kindle mode does not sit through the full wait.
+#
+# `stop framework` is asynchronous: upstart returns at once, and the job's
+# pre-stop draws "Your Kindle is restarting." across the panel a moment later.
+# A fixed two-second sleep then a clear let that banner land on top of the clock
+# page, which is exactly what it looked like on the panel. So take_screen polls
+# until the job reports stop/waiting, gives the panel a beat, then clears it.
+take_screen() {
+	/sbin/initctl status framework 2>/dev/null | grep -q 'start/running' && /sbin/stop framework >/dev/null 2>&1
+	/sbin/initctl status x 2>/dev/null | grep -q 'start/running' && /sbin/stop x >/dev/null 2>&1
+	i=0
+	while [ $i -lt 30 ]; do
+		/sbin/initctl status framework 2>/dev/null | grep -q 'start/running' || break
+		sleep 1
+		i=$((i+1))
+	done
+	sleep 2
+	# Keep the panel awake, and clear whatever the boot left on it.
+	lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
+	eips -c
+}
+
+# The touch reader. setsid detaches it into its own session: a plain `( ... & )`
+# leaves this shell in wait() on the old kernel, and a shell stuck in wait()
+# does not take SIGTERM, so every restart adds another copy. Called at boot and
+# again after a wake, because the framework coming back takes the touchscreen
+# and the reader exits.
+start_touch() {
+	if [ -f /mnt/us/timelit/touch.sh ]; then
+		echo "$(date +%s) starting touch.sh" >> /mnt/us/timelit/clock.log
+		/usr/bin/setsid /bin/sh -c "sh /mnt/us/timelit/touch.sh >> /mnt/us/timelit/clock.log 2>&1" < /dev/null > /dev/null 2>&1 &
+	elif [ -f /mnt/us/timelit/touch.py ] && [ -x /usr/bin/python ]; then
+		(python /mnt/us/timelit/touch.py >/dev/null 2>&1 &)
+	fi
+}
+
 if [ -f /mnt/us/timelit/framework-stopped ]; then
 	rm -f /mnt/us/timelit/framework-stopped
 else
@@ -80,13 +115,7 @@ else
 		i=$((i+1))
 	done
 fi
-/sbin/initctl status framework 2>/dev/null | grep -q start/running && /sbin/stop framework >/dev/null 2>&1
-/sbin/initctl status x 2>/dev/null | grep -q start/running && /sbin/stop x >/dev/null 2>&1
-sleep 2
-
-# Keep the panel awake, and clear whatever the boot left on it.
-lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
-eips -c
+take_screen
 
 # Show the splash while the first page renders, so a return from Kindle mode is
 # not a blank screen, and say that the clock is starting: the boot splash before
@@ -112,15 +141,7 @@ rm -f /mnt/us/timelit/notice /mnt/us/timelit/paused
 # file in the reader keeps a restart from starting a second one. touch.sh
 # handles every model we have tested and is the default; touch.py is the older
 # Python reader, kept as a fallback for a device where the shell one misbehaves.
-if [ -f /mnt/us/timelit/touch.sh ]; then
-	echo "$(date +%s) starting touch.sh" >> /mnt/us/timelit/clock.log
-	# setsid detaches the reader into its own session. A plain `( ... & )`
-	# leaves this shell in wait() on the old kernel, and a shell stuck in
-	# wait() does not take SIGTERM, so every restart adds another copy.
-	/usr/bin/setsid /bin/sh -c "sh /mnt/us/timelit/touch.sh >> /mnt/us/timelit/clock.log 2>&1" < /dev/null > /dev/null 2>&1 &
-elif [ -f /mnt/us/timelit/touch.py ] && [ -x /usr/bin/python ]; then
-	(python /mnt/us/timelit/touch.py >/dev/null 2>&1 &)
-fi
+start_touch
 
 # Minutes since midnight, in the configured zone. Leading zeros are stripped
 # before the arithmetic: "08" is not a number in every shell.
@@ -216,6 +237,24 @@ draw_notice() {
 }
 
 while :; do
+	# A cover open or a power-button wake brings the framework back, and it
+	# draws its own screen over the clock. Take the panel again and put the
+	# splash up for a beat before the next page, so a wake looks like a return
+	# from Kindle mode: splash, then the clock.
+	if /sbin/initctl status framework 2>/dev/null | grep -q 'start/running'; then
+		echo "$(date +%s) framework came back; taking the screen" >> /mnt/us/timelit/clock.log
+		take_screen
+		if [ -f /mnt/us/timelit/starting-page.png ]; then
+			eips -f -g /mnt/us/timelit/starting-page.png
+		elif [ -f "$SPLASH" ]; then
+			eips -f -g "$SPLASH"
+		fi
+		rm -f /mnt/us/timelit/notice /mnt/us/timelit/paused
+		start_touch
+		sleep 1
+		LAST=""
+	fi
+
 	WANT=$(light_wanted)
 	if [ "$WANT" != "$LAST" ]; then
 		lipc-set-prop com.lab126.powerd flIntensity "$WANT" >/dev/null 2>&1
@@ -275,6 +314,17 @@ while :; do
 	# Sleep to the next minute boundary rather than a flat 55 seconds. A flat
 	# sleep drifts: the work takes a second or two, so the tick walks forward
 	# through the minute and eventually draws the same minute twice.
+	#
+	# Polled in five-second steps, because a wake has to be noticed inside the
+	# minute: sleeping the whole remainder would leave the framework's screen
+	# up for up to a minute before the clock took the panel back.
 	now=$(date +%s)
-	sleep $((60 - now % 60))
+	left=$((60 - now % 60))
+	while [ "$left" -gt 0 ]; do
+		step=5
+		[ "$left" -lt 5 ] && step=$left
+		sleep "$step"
+		left=$((left - step))
+		/sbin/initctl status framework 2>/dev/null | grep -q 'start/running' && break
+	done
 done
