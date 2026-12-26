@@ -80,12 +80,20 @@ take_screen() {
 	/sbin/initctl status framework 2>/dev/null | grep -q 'start/running' && /sbin/stop framework >/dev/null 2>&1
 	/sbin/initctl status x 2>/dev/null | grep -q 'start/running' && /sbin/stop x >/dev/null 2>&1
 	i=0
-	while [ $i -lt 30 ]; do
-		/sbin/initctl status framework 2>/dev/null | grep -q 'start/running' || break
+	while [ $i -lt 40 ]; do
+		st=$(/sbin/initctl status framework 2>/dev/null)
+		case "$st" in
+		*'stop/waiting'*) break ;;
+		'') break ;;
+		esac
 		sleep 1
 		i=$((i+1))
 	done
-	sleep 2
+	# Three seconds of settle, not two: the banner is drawn by the job's
+	# pre-stop, and upstart reports stop/killed while that is still going on.
+	# Waiting for stop/waiting and then clearing is what keeps the banner off
+	# the splash.
+	sleep 3
 	# Let powerd sleep the device. Closing the cover then puts our splash on the
 	# panel and keeps it there, because the loop stops drawing while the panel
 	# is asleep. preventScreenSaver 1 kept the panel awake for ever, which is

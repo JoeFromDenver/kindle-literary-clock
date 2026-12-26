@@ -17,15 +17,19 @@ touch /mnt/us/timelit/framework-stopped
 /sbin/stop x
 
 # `stop framework` returns at once and the job's pre-stop draws "Your Kindle is
-# restarting." a moment later. Wait for the job to report stop/waiting before
-# clearing, or the banner lands on top of the splash.
+# restarting." a moment later, while upstart still reports stop/killed. Wait for
+# stop/waiting before clearing, or the banner lands on top of the splash.
 i=0
-while [ $i -lt 30 ]; do
-	/sbin/initctl status framework 2>/dev/null | grep -q 'start/running' || break
+while [ $i -lt 40 ]; do
+	st=$(/sbin/initctl status framework 2>/dev/null)
+	case "$st" in
+	*'stop/waiting'*) break ;;
+	'') break ;;
+	esac
 	sleep 1
 	i=$((i+1))
 done
-sleep 2
+sleep 3
 
 # The framework leaves the panel blank on the way out. Put the splash up while
 # the clock starts, so the return is not a white screen.
