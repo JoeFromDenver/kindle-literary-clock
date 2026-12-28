@@ -149,12 +149,22 @@ start_wake_watch() {
 if [ -f /mnt/us/timelit/framework-stopped ]; then
 	rm -f /mnt/us/timelit/framework-stopped
 else
-	i=0
-	while [ $i -lt 60 ]; do
-		/sbin/initctl status framework 2>/dev/null | grep -q start/running && break
-		sleep 1
-		i=$((i+1))
-	done
+	# Only wait while the framework is still coming up. The clock stops the
+	# framework itself, so a restart of the job finds it already down and the
+	# full minute of waiting is spent on nothing: on the panel that is a
+	# starting page that never turns into a clock.
+	st=$(/sbin/initctl status framework 2>/dev/null)
+	case "$st" in
+	*stop/*|'') : ;;
+	*)
+		i=0
+		while [ $i -lt 60 ]; do
+			/sbin/initctl status framework 2>/dev/null | grep -q start/running && break
+			sleep 1
+			i=$((i+1))
+		done
+		;;
+	esac
 fi
 take_screen
 
