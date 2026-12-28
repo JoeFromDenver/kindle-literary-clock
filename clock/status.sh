@@ -40,7 +40,7 @@
 
 CONF=/mnt/us/timelit/clock.conf
 [ -f "$CONF" ] && . "$CONF"
-: "${STATUS_FRAME:=/mnt/us/timelit/status-frame.png}"
+: "${STATUS_FRAME:=/mnt/us/timelit/status.png}"
 
 PANEL_W=$(eips -i 2>/dev/null | grep 'xres:' | sed 's/.*xres:[^0-9]*\([0-9][0-9]*\).*/\1/')
 PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]*\).*/\1/')
