@@ -24,6 +24,10 @@ CONF=/mnt/us/timelit/clock.conf
 PIDFILE=/mnt/us/timelit/clock.pid
 LOCKFILE=/mnt/us/timelit/clock.lock
 
+# The preventScreenSaver value this run has applied, so the loop writes it only
+# when the charger state changes. Empty means unknown: the first tick sets it.
+HOLD=
+
 # One instance only. A second copy would fight the first for the framebuffer.
 #
 # `set -C` makes the create atomic: the redirect fails when the file already
@@ -94,11 +98,17 @@ take_screen() {
 	# Waiting for stop/waiting and then clearing is what keeps the banner off
 	# the splash.
 	sleep 3
-	# Let powerd sleep the device. Closing the cover then puts our splash on the
-	# panel and keeps it there, because the loop stops drawing while the panel
-	# is asleep. preventScreenSaver 1 kept the panel awake for ever, which is
-	# why a closed cover did nothing at all.
-	lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1
+	# Let powerd sleep the device, but hold the panel awake while the charger is
+	# connected: a wall clock on power should not blank. On battery the property
+	# goes back to 0 and powerd sleeps the device as usual, which is what puts
+	# our splash on a closed cover.
+	if [ "$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)" = "1" ]; then
+		lipc-set-prop com.lab126.powerd preventScreenSaver 1 >/dev/null 2>&1
+		HOLD=1
+	else
+		lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1
+		HOLD=0
+	fi
 	eips -c
 }
 
@@ -391,6 +401,26 @@ while :; do
 	level=$(lipc-get-prop com.lab126.powerd battLevel 2>/dev/null)
 	charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
 	case "$level" in ''|*[!0-9]*) level=100 ;; esac
+
+	# Hold the panel awake while the charger is connected, and let it sleep on
+	# battery. preventScreenSaver 1 does not leave the screen saver by itself, so
+	# a device that slept before the charger went in is woken here; unplugging
+	# puts the property back to 0 and powerd sleeps it again.
+	want_hold=0
+	[ "$charging" = "1" ] && want_hold=1
+	if [ "$want_hold" != "$HOLD" ]; then
+		lipc-set-prop com.lab126.powerd preventScreenSaver "$want_hold" >/dev/null 2>&1
+		echo "$(date +%s) hold $want_hold" >> /mnt/us/timelit/clock.log
+		HOLD=$want_hold
+	fi
+	if [ "$want_hold" = "1" ]; then
+		case "$(lipc-get-prop com.lab126.powerd status 2>/dev/null)" in
+		*"Screen Saver"*)
+			lipc-set-prop com.lab126.powerd wakeUp 1 >/dev/null 2>&1
+			echo "$(date +%s) woke for the charger" >> /mnt/us/timelit/clock.log
+			;;
+		esac
+	fi
 
 	want=""
 	if [ "$LOW_BATT" -gt 0 ] && [ "$charging" != "1" ] && [ "$level" -le "$LOW_BATT" ]; then
