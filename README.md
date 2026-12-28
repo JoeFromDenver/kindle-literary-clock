@@ -271,6 +271,12 @@ three surfaces: the low-level critical battery screen, the blanket shutdown
 images (critbatt, reboot, shipping, cust_service) and the blanket screensaver.
 Re-run `install.sh` after changing the splash to update them.
 
+The installer keeps a personal splash. If `/mnt/us/timelit/splash.png` differs
+from the stock one in the image set, it says so and leaves it alone, and the
+starting page with it, so an upgrade never puts the stock text back over a named
+clock. Delete the device's `splash.png` and `starting-page.png` before running
+the installer to take the stock pair back.
+
 ## Where the quotes come from
 
 The library began as the Guardian's crowdsourced list and has been growing since.

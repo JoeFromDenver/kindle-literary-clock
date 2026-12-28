@@ -70,17 +70,29 @@ chmod 644 "$CONF"
 cp -R "$SRC/clock/tz/." /mnt/us/timelit/tz/
 
 # The splash the clock draws while a page renders, and on the way back from
-# Kindle mode. It is per panel, so it comes from the image set.
+# Kindle mode. It is per panel, so it comes from the image set. A personal splash
+# (make_splash.py with --names, then copied here) is kept: the shipped one is the
+# stock text, and overwriting a named splash on every upgrade would quietly undo
+# it. Delete the device's splash.png first to take the stock one back.
 if [ -f "$SRC/images/$PANEL/splash.png" ]; then
-	cp "$SRC/images/$PANEL/splash.png" /mnt/us/timelit/splash.png
+	if [ -f /mnt/us/timelit/splash.png ] && ! cmp -s "$SRC/images/$PANEL/splash.png" /mnt/us/timelit/splash.png; then
+		say "keeping the personal splash already on the device"
+	else
+		cp "$SRC/images/$PANEL/splash.png" /mnt/us/timelit/splash.png
+	fi
 fi
 
 # The starting page: the splash with the STARTING line composed into the foot.
 # It is shipped as one image rather than drawn as a band over the splash,
 # because the band is 253 px tall and eips puts it at the top left, where its
-# headline lands on the splash's title.
+# headline lands on the splash's title. Kept when it does not match the shipped
+# one, for the same reason as the splash: the pair is personal together.
 if [ -f "$SRC/images/$PANEL/starting-page.png" ]; then
-	cp "$SRC/images/$PANEL/starting-page.png" /mnt/us/timelit/starting-page.png
+	if [ -f /mnt/us/timelit/starting-page.png ] && ! cmp -s "$SRC/images/$PANEL/starting-page.png" /mnt/us/timelit/starting-page.png; then
+		say "keeping the personal starting page already on the device"
+	else
+		cp "$SRC/images/$PANEL/starting-page.png" /mnt/us/timelit/starting-page.png
+	fi
 fi
 
 # The status page frame. status.sh writes the live values onto it.
