@@ -61,9 +61,9 @@ if H >= 1400:
     fl_x, fl_y, fl_size = 253, 1355, 12
     hint_ys, hint_size, gap = (1286, 1320, 1365), 24, 20
 else:
-    foot_rule, btn_y, btn, btn_x = 700, 720, 88, (76, 240)
-    fl_x, fl_y, fl_size = 202, 838, 12
-    hint_ys, hint_size, gap = (726, 764, 802), 18, 14
+    foot_rule, btn_y, btn, btn_x = 812, 857, 88, (76, 300)
+    fl_x, fl_y, fl_size = 232, 925, 12
+    hint_ys, hint_size, gap = (862, 896, 941), 18, 14
 
 rule(d, M, W - M, foot_rule, fill=INK, width=2)
 square_button(d, btn_x[0], btn_y, btn, False)
