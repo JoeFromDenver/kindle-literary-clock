@@ -164,12 +164,13 @@ PANEL_H=$(eips -i 2>/dev/null | grep 'yres:' | sed 's/.*yres:[^0-9]*\([0-9][0-9]
 [ -z "$PANEL_H" ] && PANEL_H=800
 
 # The frontlight buttons on the status page, as panel-pixel rectangles. These
-# are the same numbers make_status.py prints as BTN_SIZE/BTN_Y/BTN_LX/BTN_RX and
-# draws into the frame; 0 means the frame carries no buttons on this panel and
-# the whole page is the return-to-clock target.
+# are the same numbers make_status_ref.py prints as BTN_SIZE/BTN_Y/BTN_LX/BTN_RX
+# and draws into the frame; 0 means the frame carries no buttons on this panel and
+# the whole page is the return-to-clock target. LV_ROW 0 means the frame shows no
+# level readout, so a step needs no repaint at all.
 case "$PANEL_W" in
-758)  BTN_SIZE=140; BTN_Y=874; BTN_LX=127; BTN_RX=490
-      LV_COL=21; LV_ROW=39; LV_X=330; LV_Y=926 ;;
+758)  BTN_SIZE=88;  BTN_Y=857; BTN_LX=76;  BTN_RX=300
+      LV_COL=0;  LV_ROW=0;  LV_X=0;   LV_Y=0 ;;
 1072) BTN_SIZE=104; BTN_Y=1265; BTN_LX=76;  BTN_RX=329
       LV_COL=14; LV_ROW=54; LV_X=208; LV_Y=1296 ;;
 *)    BTN_SIZE=0;   BTN_Y=0;   BTN_LX=0;   BTN_RX=0
@@ -252,11 +253,11 @@ step_light() {
 	# Repaint only the level, not the whole page. A full status.sh run takes
 	# several seconds and blocks the reader inside the tap, so a second tap
 	# arriving during the redraw was swallowed; two eips calls return at once.
+	# A frame with no level readout (LV_ROW 0) needs no repaint: the frontlight
+	# itself is the feedback.
 	if [ "$LV_ROW" -gt 0 ]; then
 		eips -d l=ff,w=110,h=32 -x "$LV_X" -y "$LV_Y"
 		eips "$LV_COL" "$LV_ROW" "$new/24"
-	else
-		sh "$STATUS"
 	fi
 	return 0
 }

@@ -31,8 +31,10 @@ INK, GREY, HAIR = 0, 100, 200
 img = Image.new("L", (W, H), 255)
 d = ImageDraw.Draw(img)
 
-# Header: clock icon left, title, PAUSED right.
-clock(d, 96, 100, 18, 2)
+# Header: clock icon left, title, PAUSED right. The icon is centred on the
+# title's cap band, not on the baseline: 25 px caps run 105-122, so the circle
+# sits at y 114. At 100 it read 13 px high on both panels.
+clock(d, 96, 114, 18, 2)
 tracked(d, "LITERARY CLOCK", 131, 123, 25, INK, track=4)
 tracked(d, "PAUSED", W - M, 123, 20, GREY, track=4, anchor="rs")
 rule(d, M, W - M, 142, fill=INK, width=2)
@@ -87,3 +89,6 @@ for i, (gesture, action) in enumerate(hints):
 
 img.save(OUT, "PNG", optimize=True)
 print(OUT, img.size, "hints x0", round(x0), "gw", round(gw), "aw", round(aw))
+# touch.sh hit-tests the frontlight buttons on these exact rectangles, so the
+# geometry is printed with the rest of the block and copied into its BTN_* block.
+print(f"shell: BTN_SIZE={btn} BTN_Y={btn_y} BTN_LX={btn_x[0]} BTN_RX={btn_x[1]}")
